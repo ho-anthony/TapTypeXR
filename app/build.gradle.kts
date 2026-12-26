@@ -16,11 +16,19 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+
+        val targetAbi = project.findProperty("targetAbi") as String?
+        if (!targetAbi.isNullOrBlank()) {
+            ndk {
+                abiFilters.addAll(targetAbi.split(",").map { it.trim() }.filter { it.isNotEmpty() })
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
