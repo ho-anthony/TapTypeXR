@@ -1,7 +1,10 @@
 package com.xrkeyboard.ime
 
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.SystemClock
@@ -11,118 +14,248 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
-import androidx.xr.arcore.ArDevice
 import androidx.xr.arcore.Hand
-import androidx.xr.arcore.HandJointType
 import androidx.xr.arcore.TrackingState
-import androidx.xr.runtime.DeviceTrackingMode
-import androidx.xr.runtime.HandTrackingMode
 import androidx.xr.runtime.Session
-import androidx.xr.runtime.SessionConfigureSuccess
 import androidx.xr.runtime.SessionCreateSuccess
-import androidx.xr.runtime.math.Vector3
+import com.xrkeyboard.MainActivity
 import com.xrkeyboard.R
+import com.xrkeyboard.SettingsActivity
 import com.xrkeyboard.domain.gesture.PinchGestureStateMachine
-import com.xrkeyboard.domain.model.BothHandsFrame
 import com.xrkeyboard.domain.model.Finger
 import com.xrkeyboard.domain.model.FingerSlot
 import com.xrkeyboard.domain.model.GestureUiState
-import com.xrkeyboard.domain.model.HandPose
 import com.xrkeyboard.domain.model.HandSide
 import com.xrkeyboard.domain.model.KeyAction
 import com.xrkeyboard.domain.model.PredictionState
-import com.xrkeyboard.domain.model.Vec3
-import com.xrkeyboard.domain.prediction.NeuralHybridPredictionEngine
 import com.xrkeyboard.domain.prediction.PredictionEngine
 import com.xrkeyboard.domain.prediction.TrieBigramEngine
+import com.xrkeyboard.ui.TapTypePreferences
+import com.xrkeyboard.xr.HandTrackingRepository
+import com.xrkeyboard.xr.HandTrackingStatus
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * System-wide Android InputMethodService for the 8-Finger Dynamic Predictive Spatial Keyboard.
+ * System-wide Android InputMethodService for TapTypeXR (8-Finger Dynamic Predictive Spatial Keyboard).
  *
- * Attempts to attach to Android XR hand tracking via Jetpack XR SDK 1.0.0 when an input view
- * becomes active. If the Android XR compositor restricts raw hand-joint access in a background
- * IME (or when running on a non-XR device), it degrades gracefully with a clear status banner
- * and a full 2D tap fallback (8-finger predictive strip + compact QWERTY overlay).
+ * Uses a perception-only Jetpack XR [Session] via [HandTrackingRepository] (configured with
+ * `HandTrackingMode.BOTH` and `DeviceTrackingMode.DISABLED` so missing `HEAD_TRACKING` never
+ * rolls back hand tracking) to support hands-free physical finger-pinch typing directly into
+ * [currentInputConnection] without pointing at the keyboard window.
+ *
+ * Renders a translucent dark-glass Spatial HUD matching the Stitch aesthetic:
+ * - When live XR hands are tracked: sleek hands-free pinch legend with real-time cyan pinch glow,
+ *   prominent warm amber thumb-completion pill, and quick chips for `ABC`, `⚙ Settings`, and
+ *   `XR Full Space`.
+ * - When `HAND_TRACKING` permission is missing: clear banner + 1-tap "Grant Permission" CTA
+ *   launching [SettingsActivity].
+ * - When the XR compositor pauses background OpenXR tracking or on non-XR devices: honest status
+ *   with 1-tap "Open Full Space XR" CTA ([MainActivity]) alongside instant fallback typing.
  */
 class PredictiveFingerInputMethodService : InputMethodService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val handTrackingRepository = HandTrackingRepository(clockMs = { SystemClock.uptimeMillis() })
+    private val predictionGeneration = AtomicLong(0L)
 
     @Volatile
     private var predictionEngine: PredictionEngine = TrieBigramEngine.defaultFallback()
     private lateinit var actionHandler: ImeKeyActionHandler
-    private val gestureStateMachine = PinchGestureStateMachine()
+
+    @Volatile
+    private var gestureStateMachine: PinchGestureStateMachine = PinchGestureStateMachine()
+    private var syncedSensitivityLevel: Int = TapTypePreferences.DEFAULT_PINCH_SENSITIVITY
 
     private var xrTrackingJob: Job? = null
+    private var xrWatchdogJob: Job? = null
+    private var xrHandLostJob: Job? = null
     private var xrLifecycleOwner: ImeSessionLifecycleOwner? = null
+    private var activeXrSession: Session? = null
 
-    private var isLiveHandTracking: Boolean = false
-    private var trackingStatusMessage: String = DEFAULT_FALLBACK_STATUS
+    private var trackingMode: ImeTrackingMode = ImeTrackingMode.CONNECTING
+    private var trackingStatusMessage: String = DEFAULT_CONNECTING_STATUS
+    private var isImeWindowVisible: Boolean = false
+    private var leftHandTracked: Boolean = false
+    private var rightHandTracked: Boolean = false
+    private var hasReceivedLiveHandInSession: Boolean = false
+    private var lastLiveHandTimestampMs: Long = 0L
     private var qwertyVisible: Boolean = false
 
-    // View references updated dynamically on state changes
+    // Last rendered UI snapshot — eliminates redundant view mutations & allocations at 60–90Hz
+    private var lastRenderedPrediction: PredictionState? = null
+    private var lastRenderedGesture: GestureUiState? = null
+    private var lastRenderedPrefix: String? = null
+    private var lastRenderedTrackingMode: ImeTrackingMode? = null
+    private var lastRenderedStatusMessage: String? = null
+    private var lastRenderedHandPair: Int = -1
+
+    // View references
     private var statusDotView: View? = null
     private var statusTextView: TextView? = null
+    private var actionCtaButton: TextView? = null
     private var topWordPillView: TextView? = null
+    private var backspaceControlButton: TextView? = null
+    private var spaceControlButton: TextView? = null
     private var abcToggleButton: TextView? = null
     private var fingerKeysRow: LinearLayout? = null
     private var qwertyPanel: LinearLayout? = null
     private val fingerKeyHolders = LinkedHashMap<FingerSlot, FingerKeyViewHolder>()
 
+    // Pre-allocated reusable drawables (zero per-frame allocations)
+    private var dotLiveBg: GradientDrawable? = null
+    private var dotWaitingBg: GradientDrawable? = null
+    private var dotAlertBg: GradientDrawable? = null
+    private var ctaPermissionBg: GradientDrawable? = null
+    private var ctaFullSpaceBg: GradientDrawable? = null
+    private var ctaSubtleBg: GradientDrawable? = null
+    private var pillDisabledBg: GradientDrawable? = null
+    private var pillActiveBg: GradientDrawable? = null
+    private var pillThumbHighlightBg: GradientDrawable? = null
+    private var abcNormalBg: GradientDrawable? = null
+    private var abcActiveBg: GradientDrawable? = null
+
     override fun onCreate() {
         super.onCreate()
-        actionHandler = ImeKeyActionHandler(predictionEngine)
+        val initialSensitivity = TapTypePreferences.getPinchSensitivity(this)
+        val initialDominantHand = TapTypePreferences.getDominantHand(this)
+        syncedSensitivityLevel = initialSensitivity
+        gestureStateMachine = createGestureStateMachine(initialSensitivity)
+        actionHandler = ImeKeyActionHandler(
+            engine = predictionEngine,
+            dominantHand = initialDominantHand,
+        )
         loadPredictionEngineAsync()
     }
 
     override fun onEvaluateFullscreenMode(): Boolean = false
 
     override fun onCreateInputView(): View {
+        applyTransparentImeWindow()
         fingerKeyHolders.clear()
+        invalidateRenderCache()
         val root = buildKeyboardView()
-        applyTrackingBanner()
+        applyTrackingBannerIfChanged()
         setQwertyVisible(false)
-        renderUiState(actionHandler.predictionState, gestureStateMachine.uiState)
+        renderUiStateIfChanged(
+            prediction = actionHandler.predictionState,
+            gesture = gestureStateMachine.uiState,
+            activePrefix = actionHandler.activePrefix,
+        )
         return root
+    }
+
+    override fun onWindowShown() {
+        super.onWindowShown()
+        isImeWindowVisible = true
+        applyTransparentImeWindow()
+        if (xrTrackingJob?.isActive == true && activeXrSession != null) {
+            xrLifecycleOwner?.moveToResumed()
+        }
+    }
+
+    override fun onWindowHidden() {
+        super.onWindowHidden()
+        isImeWindowVisible = false
+        xrLifecycleOwner?.moveToPaused()
     }
 
     override fun onStartInputView(editorInfo: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(editorInfo, restarting)
-        actionHandler.reset()
-        gestureStateMachine.reset()
-        setQwertyVisible(false)
-        renderUiState(actionHandler.predictionState, gestureStateMachine.uiState)
-        startXrHandTracking()
+        isImeWindowVisible = true
+        applyTransparentImeWindow()
+        syncPreferences()
+
+        if (!restarting) {
+            gestureStateMachine.reset()
+            setQwertyVisible(false)
+            val request = actionHandler.resetWithoutPredicting(currentInputConnection)
+            runPredictionAsync(request)
+            startXrHandTracking()
+        } else {
+            // Preserve the running XR perception session across restarts without tearing it down.
+            val request = actionHandler.syncContextWithoutPredicting(currentInputConnection)
+            runPredictionAsync(request)
+            if (xrTrackingJob?.isActive == true && hasHandTrackingPermission()) {
+                if (activeXrSession != null) {
+                    xrLifecycleOwner?.moveToResumed()
+                }
+            } else {
+                startXrHandTracking()
+            }
+        }
+
+        renderUiStateIfChanged(
+            prediction = actionHandler.predictionState,
+            gesture = gestureStateMachine.uiState,
+            activePrefix = actionHandler.activePrefix,
+        )
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        isImeWindowVisible = false
         stopXrHandTracking()
-        actionHandler.reset()
         gestureStateMachine.reset()
+        val request = actionHandler.resetWithoutPredicting(null)
+        runPredictionAsync(request)
     }
 
     override fun onDestroy() {
+        isImeWindowVisible = false
         stopXrHandTracking()
         (predictionEngine as? AutoCloseable)?.close()
         serviceScope.cancel()
         super.onDestroy()
+    }
+
+    private fun applyTransparentImeWindow() {
+        runCatching {
+            window?.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        }
+    }
+
+    private fun syncPreferences() {
+        val sensitivity = TapTypePreferences.getPinchSensitivity(this)
+        if (sensitivity != syncedSensitivityLevel) {
+            syncedSensitivityLevel = sensitivity
+            gestureStateMachine = createGestureStateMachine(sensitivity)
+        }
+        val dominantHand = TapTypePreferences.getDominantHand(this)
+        actionHandler.setDominantHand(dominantHand)
+    }
+
+    private fun createGestureStateMachine(sensitivityLevel: Int): PinchGestureStateMachine {
+        val (pinchStart, pinchRelease) = TapTypePreferences.pinchThresholdsForLevel(sensitivityLevel)
+        val (thumbStart, thumbRelease) = TapTypePreferences.thumbTapThresholdsForLevel(sensitivityLevel)
+        return PinchGestureStateMachine(
+            pinchStartDistanceM = pinchStart,
+            pinchReleaseDistanceM = pinchRelease,
+            thumbTapStartDistanceM = thumbStart,
+            thumbTapReleaseDistanceM = thumbRelease,
+        )
+    }
+
+    private fun hasHandTrackingPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(
+            this,
+            HandTrackingRepository.PERMISSION_HAND_TRACKING,
+        ) == PackageManager.PERMISSION_GRANTED
     }
 
     private fun loadPredictionEngineAsync() {
@@ -193,32 +326,69 @@ class PredictiveFingerInputMethodService : InputMethodService() {
             if (old !== loaded) {
                 (old as? AutoCloseable)?.close()
             }
-            val updated = actionHandler.attachEngine(loaded)
-            renderUiState(updated, gestureStateMachine.uiState)
+            val request = actionHandler.setEngineWithoutPredicting(loaded)
+            runPredictionAsync(request)
         }
     }
 
     private fun dispatchAction(action: KeyAction) {
-        val updatedPrediction = actionHandler.handleAction(action, currentInputConnection)
-        renderUiState(updatedPrediction, gestureStateMachine.uiState)
+        val request = actionHandler.commitActionWithoutPredicting(action, currentInputConnection) ?: return
+        renderUiStateIfChanged(
+            prediction = actionHandler.predictionState,
+            gesture = gestureStateMachine.uiState,
+            activePrefix = actionHandler.activePrefix,
+        )
+        runPredictionAsync(request)
+    }
+
+    private fun runPredictionAsync(request: PredictionRequest) {
+        val gen = predictionGeneration.incrementAndGet()
+        serviceScope.launch {
+            val rawPrediction = withContext(Dispatchers.Default) {
+                actionHandler.executePredictionRequest(request)
+            }
+            if (predictionGeneration.get() == gen) {
+                val applied = actionHandler.applyPredictionResult(rawPrediction)
+                renderUiStateIfChanged(
+                    prediction = applied,
+                    gesture = gestureStateMachine.uiState,
+                    activePrefix = actionHandler.activePrefix,
+                )
+            }
+        }
     }
 
     private fun startXrHandTracking() {
         stopXrHandTracking()
-        updateTrackingStatus(
-            isLive = false,
-            message = "Connecting to Android XR hand tracking…",
+        leftHandTracked = false
+        rightHandTracked = false
+        hasReceivedLiveHandInSession = false
+        lastLiveHandTimestampMs = 0L
+
+        if (!hasHandTrackingPermission()) {
+            updateTrackingState(
+                mode = ImeTrackingMode.PERMISSION_REQUIRED,
+                message = "Hand tracking permission needed — tap Grant to pinch-type hands-free",
+            )
+            return
+        }
+
+        updateTrackingState(
+            mode = ImeTrackingMode.CONNECTING,
+            message = DEFAULT_CONNECTING_STATUS,
         )
 
+        // Create lifecycle owner in CREATED state first; transition to STARTED/RESUMED only
+        // after Session.create succeeds and the IME window is ready to stream.
         val lifecycleOwner = try {
             ImeSessionLifecycleOwner().also {
-                it.moveToResumed()
+                it.moveToCreated()
                 xrLifecycleOwner = it
             }
         } catch (t: Throwable) {
-            updateTrackingStatus(
-                isLive = false,
-                message = "2D Tap Fallback — XR lifecycle unavailable (${t.readableReason()})",
+            updateTrackingState(
+                mode = ImeTrackingMode.UNAVAILABLE,
+                message = "XR lifecycle unavailable (${t.readableReason()}) — tap letters below",
             )
             return
         }
@@ -231,74 +401,173 @@ class PredictiveFingerInputMethodService : InputMethodService() {
                 )
                 if (createResult !is SessionCreateSuccess) {
                     val reason = createResult::class.simpleName ?: "SessionCreateFailed"
-                    updateTrackingStatus(
-                        isLive = false,
-                        message = "2D Tap Fallback — XR session blocked or unsupported ($reason)",
+                    updateTrackingState(
+                        mode = ImeTrackingMode.UNAVAILABLE,
+                        message = "XR session unavailable ($reason) — tap letters or open Full Space XR",
                     )
+                    cleanupLifecycleOwner(lifecycleOwner)
                     return@launch
                 }
 
                 val session = createResult.session
-                val configResult = session.configure(
-                    session.config.copy(
-                        handTracking = HandTrackingMode.BOTH,
-                        deviceTracking = DeviceTrackingMode.SPATIAL_LAST_KNOWN,
-                    ),
+                activeXrSession = session
+
+                // Reuse HandTrackingRepository with enableActivitySpaceTransforms = false so
+                // it configures HandTrackingMode.BOTH + DeviceTrackingMode.DISABLED (never
+                // triggering a HEAD_TRACKING SecurityException rollback in the IME).
+                val connection = handTrackingRepository.startTracking(
+                    session = session,
+                    context = this@PredictiveFingerInputMethodService,
+                    enableActivitySpaceTransforms = false,
+                    onStreamError = { errorReason ->
+                        serviceScope.launch {
+                            leftHandTracked = false
+                            rightHandTracked = false
+                            updateTrackingState(
+                                mode = ImeTrackingMode.OS_PAUSED_OR_RESTRICTED,
+                                message = "XR hand stream interrupted ($errorReason) — open Full Space XR or tap below",
+                            )
+                        }
+                    },
                 )
-                if (configResult !is SessionConfigureSuccess) {
-                    val reason = configResult::class.simpleName ?: "ConfigureFailed"
-                    updateTrackingStatus(
-                        isLive = false,
-                        message = "2D Tap Fallback — Hand tracking restricted by XR compositor ($reason)",
+
+                val status = connection.status
+                if (status !is HandTrackingStatus.Active) {
+                    val reason = (status as? HandTrackingStatus.Unavailable)?.reason
+                        ?: "Hand tracking configuration failed"
+                    val mode = if (reason.contains("permission", ignoreCase = true)) {
+                        ImeTrackingMode.PERMISSION_REQUIRED
+                    } else {
+                        ImeTrackingMode.OS_PAUSED_OR_RESTRICTED
+                    }
+                    updateTrackingState(
+                        mode = mode,
+                        message = "$reason — open Full Space XR or tap letters below",
                     )
+                    cleanupLifecycleOwner(lifecycleOwner)
                     return@launch
                 }
 
-                val leftHand = runCatching { Hand.left(session) }.getOrNull()
-                val rightHand = runCatching { Hand.right(session) }.getOrNull()
-                if (leftHand == null && rightHand == null) {
-                    updateTrackingStatus(
-                        isLive = false,
-                        message = "2D Tap Fallback — Hand-joint streams unavailable in IME",
-                    )
+                // Only transition CREATED -> STARTED -> RESUMED if this lifecycle owner is still
+                // active and the IME window wasn't hidden while Session.create() was suspending.
+                if (xrLifecycleOwner !== lifecycleOwner) {
+                    cleanupLifecycleOwner(lifecycleOwner)
                     return@launch
                 }
+                if (isImeWindowVisible) {
+                    lifecycleOwner.moveToResumed()
+                }
 
-                val arDevice = runCatching { ArDevice.getInstance(session) }.getOrNull()
-                updateTrackingStatus(
-                    isLive = true,
-                    message = "Live XR Hand Tracking — Pinch fingers or touch thumbs to complete",
+                updateTrackingState(
+                    mode = ImeTrackingMode.SESSION_WAITING_FOR_HANDS,
+                    message = "Session Active — Raise hands in view to pinch-type",
                 )
 
-                val leftFlow: Flow<Hand.State?> = leftHand?.state ?: flowOf(null)
-                val rightFlow: Flow<Hand.State?> = rightHand?.state ?: flowOf(null)
-                val deviceFlow: Flow<ArDevice.State?> = arDevice?.state ?: flowOf(null)
+                startOsPauseWatchdog(session)
 
-                combine(leftFlow, rightFlow, deviceFlow) { leftState, rightState, deviceState ->
-                    buildBothHandsFrame(leftState, rightState, deviceState)
-                }.collect { frame ->
+                connection.frames.collect { frame ->
+                    val hasLeft = frame.left != null
+                    val hasRight = frame.right != null
+                    val handsNowVisible = hasLeft || hasRight
+                    val now = SystemClock.uptimeMillis()
+
+                    leftHandTracked = hasLeft
+                    rightHandTracked = hasRight
+
+                    if (handsNowVisible) {
+                        xrHandLostJob?.cancel()
+                        xrHandLostJob = null
+                        hasReceivedLiveHandInSession = true
+                        lastLiveHandTimestampMs = now
+                        val handTag = when {
+                            hasLeft && hasRight -> "L + R"
+                            hasLeft -> "Left"
+                            else -> "Right"
+                        }
+                        updateTrackingState(
+                            mode = ImeTrackingMode.LIVE_HANDS_TRACKED,
+                            message = "Live Pinch Active ($handTag) — Just pinch your fingers",
+                        )
+                    } else if (trackingMode == ImeTrackingMode.LIVE_HANDS_TRACKED) {
+                        scheduleHandLostTransition(session)
+                    }
+
                     val currentLetters = actionHandler.predictionState.fingerLetters
                     val action = gestureStateMachine.processFrame(frame, currentLetters)
                     if (action != null) {
                         dispatchAction(action)
                     } else {
-                        renderUiState(actionHandler.predictionState, gestureStateMachine.uiState)
+                        renderUiStateIfChanged(
+                            prediction = actionHandler.predictionState,
+                            gesture = gestureStateMachine.uiState,
+                            activePrefix = actionHandler.activePrefix,
+                        )
                     }
                 }
             } catch (ce: CancellationException) {
                 throw ce
             } catch (t: Throwable) {
-                updateTrackingStatus(
-                    isLive = false,
-                    message = "2D Tap Fallback — XR hand tracking unavailable (${t.readableReason()})",
+                updateTrackingState(
+                    mode = ImeTrackingMode.UNAVAILABLE,
+                    message = "XR hand tracking unavailable (${t.readableReason()}) — tap letters or open Full Space XR",
+                )
+                cleanupLifecycleOwner(lifecycleOwner)
+            }
+        }
+    }
+
+    private fun scheduleHandLostTransition(session: Session) {
+        if (xrHandLostJob?.isActive == true) return
+        xrHandLostJob = serviceScope.launch {
+            delay(HAND_LOST_GRACE_MS)
+            if (activeXrSession !== session || leftHandTracked || rightHandTracked) return@launch
+            if (isSessionPausedByCompositor(session)) {
+                updateTrackingState(
+                    mode = ImeTrackingMode.OS_PAUSED_OR_RESTRICTED,
+                    message = "XR compositor paused background hand tracking — tap Open Full Space XR or tap below",
+                )
+            } else {
+                updateTrackingState(
+                    mode = ImeTrackingMode.SESSION_WAITING_FOR_HANDS,
+                    message = "Session Active — Raise hands in view to pinch-type",
                 )
             }
         }
     }
 
+    private fun startOsPauseWatchdog(session: Session) {
+        xrWatchdogJob?.cancel()
+        xrWatchdogJob = serviceScope.launch {
+            delay(OS_PAUSE_DETECT_DELAY_MS)
+            if (activeXrSession !== session || hasReceivedLiveHandInSession) return@launch
+            if (isSessionPausedByCompositor(session)) {
+                updateTrackingState(
+                    mode = ImeTrackingMode.OS_PAUSED_OR_RESTRICTED,
+                    message = "XR compositor paused background hand tracking — open Full Space XR for 3D floating letters, or tap below",
+                )
+            }
+        }
+    }
+
+    private fun isSessionPausedByCompositor(session: Session): Boolean {
+        val leftState = runCatching { Hand.left(session)?.state?.value?.trackingState }.getOrNull()
+        val rightState = runCatching { Hand.right(session)?.state?.value?.trackingState }.getOrNull()
+        val states = listOfNotNull(leftState, rightState)
+        if (states.isEmpty()) return false
+        return states.all { it == TrackingState.PAUSED || it == TrackingState.STOPPED }
+    }
+
     private fun stopXrHandTracking() {
+        xrWatchdogJob?.cancel()
+        xrWatchdogJob = null
+        xrHandLostJob?.cancel()
+        xrHandLostJob = null
         xrTrackingJob?.cancel()
         xrTrackingJob = null
+        activeXrSession = null
+        leftHandTracked = false
+        rightHandTracked = false
+        hasReceivedLiveHandInSession = false
         val owner = xrLifecycleOwner
         xrLifecycleOwner = null
         if (owner != null) {
@@ -306,67 +575,119 @@ class PredictiveFingerInputMethodService : InputMethodService() {
         }
     }
 
-    private fun buildBothHandsFrame(
-        leftState: Hand.State?,
-        rightState: Hand.State?,
-        deviceState: ArDevice.State?,
-    ): BothHandsFrame {
-        val leftPose = leftState?.toHandPose(HandSide.LEFT)
-        val rightPose = rightState?.toHandPose(HandSide.RIGHT)
-        val devicePose = deviceState?.takeIf { it.trackingState == TrackingState.TRACKING }?.devicePose
-        val headForward = devicePose?.forward?.toVec3() ?: DEFAULT_HEAD_FORWARD
-        val headUp = devicePose?.up?.toVec3() ?: DEFAULT_HEAD_UP
-        return BothHandsFrame(
-            timestampMs = SystemClock.uptimeMillis(),
-            left = leftPose,
-            right = rightPose,
-            headForward = headForward,
-            headUp = headUp,
-        )
-    }
-
-    private fun Hand.State.toHandPose(side: HandSide): HandPose? {
-        if (trackingState != TrackingState.TRACKING) return null
-        val joints = handJoints
-        val thumbTip = joints[HandJointType.THUMB_TIP]?.translation?.toVec3() ?: return null
-        val fingerTips = buildMap {
-            joints[HandJointType.INDEX_TIP]?.translation?.toVec3()?.let { put(Finger.INDEX, it) }
-            joints[HandJointType.MIDDLE_TIP]?.translation?.toVec3()?.let { put(Finger.MIDDLE, it) }
-            joints[HandJointType.RING_TIP]?.translation?.toVec3()?.let { put(Finger.RING, it) }
-            joints[HandJointType.LITTLE_TIP]?.translation?.toVec3()?.let { put(Finger.PINKY, it) }
+    private fun cleanupLifecycleOwner(owner: ImeSessionLifecycleOwner) {
+        if (xrLifecycleOwner === owner) {
+            xrLifecycleOwner = null
         }
-        if (fingerTips.isEmpty()) return null
-        return HandPose(
-            side = side,
-            thumbTip = thumbTip,
-            fingerTips = fingerTips,
-        )
+        activeXrSession = null
+        runCatching { owner.moveToDestroyed() }
     }
 
-    private fun Vector3.toVec3(): Vec3 = Vec3(x, y, z)
-
-    private fun Throwable.readableReason(): String {
-        val msg = message?.trim()
-        return when {
-            !msg.isNullOrEmpty() -> msg.take(72)
-            else -> this::class.simpleName ?: "Error"
+    private fun openSettingsActivity() {
+        runCatching {
+            val intent = Intent(this, SettingsActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            startActivity(intent)
         }
     }
 
-    private fun updateTrackingStatus(isLive: Boolean, message: String) {
-        isLiveHandTracking = isLive
+    private fun openFullSpaceXrActivity() {
+        runCatching {
+            val intent = Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            startActivity(intent)
+        }
+    }
+
+    private fun isLiveHandTracking(): Boolean = trackingMode == ImeTrackingMode.LIVE_HANDS_TRACKED
+
+    private fun updateTrackingState(mode: ImeTrackingMode, message: String) {
+        val handPair = (if (leftHandTracked) 1 else 0) or (if (rightHandTracked) 2 else 0)
+        if (mode == trackingMode && message == trackingStatusMessage && handPair == lastRenderedHandPair) {
+            return
+        }
+        trackingMode = mode
         trackingStatusMessage = message
-        applyTrackingBanner()
+        lastRenderedHandPair = handPair
+        applyTrackingBannerIfChanged()
+        renderUiStateIfChanged(
+            prediction = actionHandler.predictionState,
+            gesture = gestureStateMachine.uiState,
+            activePrefix = actionHandler.activePrefix,
+        )
     }
 
-    private fun applyTrackingBanner() {
-        val dotColor = if (isLiveHandTracking) COLOR_LIVE_GREEN else COLOR_FALLBACK_AMBER
-        statusDotView?.background = roundedDrawable(
-            fillColor = dotColor,
-            cornerRadiusPx = dp(6).toFloat(),
-        )
-        statusTextView?.text = trackingStatusMessage
-        statusTextView?.setTextColor(if (isLiveHandTracking) COLOR_LIVE_TEXT else COLOR_FALLBACK_TEXT)
+    private fun invalidateRenderCache() {
+        lastRenderedPrediction = null
+        lastRenderedGesture = null
+        lastRenderedPrefix = null
+        lastRenderedTrackingMode = null
+        lastRenderedStatusMessage = null
+        lastRenderedHandPair = -1
+    }
+
+    private fun applyTrackingBannerIfChanged() {
+        if (trackingMode == lastRenderedTrackingMode && trackingStatusMessage == lastRenderedStatusMessage) {
+            return
+        }
+        lastRenderedStatusMessage = trackingStatusMessage
+
+        statusDotView?.background = when (trackingMode) {
+            ImeTrackingMode.LIVE_HANDS_TRACKED -> dotLiveBg
+            ImeTrackingMode.SESSION_WAITING_FOR_HANDS,
+            ImeTrackingMode.CONNECTING -> dotWaitingBg
+            ImeTrackingMode.PERMISSION_REQUIRED,
+            ImeTrackingMode.OS_PAUSED_OR_RESTRICTED,
+            ImeTrackingMode.UNAVAILABLE -> dotAlertBg
+        }
+
+        statusTextView?.let { label ->
+            label.text = trackingStatusMessage
+            label.setTextColor(
+                when (trackingMode) {
+                    ImeTrackingMode.LIVE_HANDS_TRACKED -> COLOR_ACCENT_GLOW
+                    ImeTrackingMode.SESSION_WAITING_FOR_HANDS,
+                    ImeTrackingMode.CONNECTING -> COLOR_TEXT_PRIMARY
+                    ImeTrackingMode.PERMISSION_REQUIRED,
+                    ImeTrackingMode.OS_PAUSED_OR_RESTRICTED,
+                    ImeTrackingMode.UNAVAILABLE -> COLOR_FALLBACK_TEXT
+                },
+            )
+        }
+
+        actionCtaButton?.let { cta ->
+            when (trackingMode) {
+                ImeTrackingMode.PERMISSION_REQUIRED -> {
+                    cta.text = "Grant Permission"
+                    cta.background = ctaPermissionBg
+                    cta.setTextColor(COLOR_DARK_TEXT)
+                    cta.setOnClickListener { openSettingsActivity() }
+                }
+
+                ImeTrackingMode.OS_PAUSED_OR_RESTRICTED,
+                ImeTrackingMode.UNAVAILABLE -> {
+                    cta.text = "Open Full Space XR"
+                    cta.background = ctaFullSpaceBg
+                    cta.setTextColor(COLOR_ACCENT_GLOW)
+                    cta.setOnClickListener { openFullSpaceXrActivity() }
+                }
+
+                ImeTrackingMode.LIVE_HANDS_TRACKED,
+                ImeTrackingMode.SESSION_WAITING_FOR_HANDS,
+                ImeTrackingMode.CONNECTING -> {
+                    cta.text = "XR Full Space"
+                    cta.background = ctaSubtleBg
+                    cta.setTextColor(COLOR_ACCENT_GLOW)
+                    cta.setOnClickListener { openFullSpaceXrActivity() }
+                }
+            }
+        }
+
+        val live = isLiveHandTracking()
+        backspaceControlButton?.text = if (live) "⌫  ⌄LI" else "⌫"
+        spaceControlButton?.text = if (live) "SPACE  ⌄RI" else "SPACE"
     }
 
     private fun setQwertyVisible(visible: Boolean) {
@@ -375,62 +696,68 @@ class PredictiveFingerInputMethodService : InputMethodService() {
         qwertyPanel?.visibility = if (visible) View.VISIBLE else View.GONE
         abcToggleButton?.let { button ->
             button.text = if (visible) "8F" else "ABC"
-            button.background = roundedDrawable(
-                fillColor = if (visible) COLOR_ACCENT_CYAN else COLOR_CONTROL_BG,
-                strokeColor = if (visible) COLOR_ACCENT_CYAN else COLOR_KEY_STROKE,
-                strokeWidthPx = dp(1),
-                cornerRadiusPx = dp(10).toFloat(),
-            )
+            button.background = if (visible) abcActiveBg else abcNormalBg
             button.setTextColor(if (visible) COLOR_DARK_TEXT else COLOR_TEXT_PRIMARY)
         }
     }
 
-    private fun renderUiState(prediction: PredictionState, gesture: GestureUiState) {
+    private fun renderUiStateIfChanged(
+        prediction: PredictionState,
+        gesture: GestureUiState,
+        activePrefix: String,
+    ) {
+        val currentMode = trackingMode
+        if (
+            prediction == lastRenderedPrediction &&
+            gesture == lastRenderedGesture &&
+            activePrefix == lastRenderedPrefix &&
+            currentMode == lastRenderedTrackingMode
+        ) {
+            return
+        }
+        lastRenderedPrediction = prediction
+        lastRenderedGesture = gesture
+        lastRenderedPrefix = activePrefix
+        lastRenderedTrackingMode = currentMode
+
+        val live = currentMode == ImeTrackingMode.LIVE_HANDS_TRACKED
         val topWord = prediction.topWord
         topWordPillView?.let { pill ->
             val hasWord = !topWord.isNullOrEmpty()
-            val prefixTag = actionHandler.activePrefix.takeIf { it.isNotEmpty() }?.let { "[$it]  " } ?: ""
-            pill.text = if (hasWord) "$prefixTag$topWord" else "${prefixTag}No suggestion"
+            val prefixTag = activePrefix.takeIf { it.isNotEmpty() }?.let { "[$it]  " } ?: ""
+            val thumbHint = if (hasWord && live) "  •  Tap Thumbs" else ""
+            pill.text = if (hasWord) "$prefixTag$topWord$thumbHint" else "${prefixTag}No suggestion"
             pill.isEnabled = hasWord
             val isThumbHighlight = gesture.thumbsTouching && hasWord
-            pill.background = roundedDrawable(
-                fillColor = when {
-                    isThumbHighlight -> COLOR_AMBER_LIGHT
-                    hasWord -> COLOR_AMBER_PILL
-                    else -> COLOR_PILL_DISABLED_BG
-                },
-                strokeColor = if (hasWord) COLOR_AMBER_LIGHT else COLOR_KEY_STROKE,
-                strokeWidthPx = dp(if (isThumbHighlight) 2 else 1),
-                cornerRadiusPx = dp(20).toFloat(),
-            )
-            pill.setTextColor(
-                when {
-                    hasWord -> COLOR_AMBER_TEXT
-                    else -> COLOR_TEXT_MUTED
-                },
-            )
+            pill.background = when {
+                isThumbHighlight -> pillThumbHighlightBg
+                hasWord -> pillActiveBg
+                else -> pillDisabledBg
+            }
+            pill.setTextColor(if (hasWord) COLOR_AMBER_TEXT else COLOR_TEXT_MUTED)
         }
 
         for ((slot, holder) in fingerKeyHolders) {
             val ch = prediction.fingerLetters[slot]
-            holder.boundChar = ch
-            holder.letterView.text = ch?.uppercaseChar()?.toString() ?: "·"
             val isPinched = gesture.activePinch == slot
+            if (holder.boundChar == ch && holder.lastPinched == isPinched && holder.lastLiveMode == live) {
+                continue
+            }
+            holder.boundChar = ch
+            holder.lastPinched = isPinched
+            holder.lastLiveMode = live
+
+            holder.letterView.text = ch?.uppercaseChar()?.toString() ?: "·"
             val isIndex = slot.finger == Finger.INDEX
-            holder.container.background = roundedDrawable(
-                fillColor = when {
-                    isPinched -> COLOR_ACCENT_CYAN
-                    isIndex -> COLOR_INDEX_KEY_BG
-                    else -> COLOR_KEY_BG
-                },
-                strokeColor = when {
-                    isPinched -> COLOR_ACCENT_GLOW
-                    isIndex -> COLOR_ACCENT_GLOW
-                    else -> COLOR_KEY_STROKE
-                },
-                strokeWidthPx = dp(if (isPinched || isIndex) 2 else 1),
-                cornerRadiusPx = dp(16).toFloat(),
-            )
+            holder.container.background = when {
+                isPinched -> holder.pinchedBg
+                live -> holder.liveIdleBg
+                else -> holder.fallbackIdleBg
+            }
+            val scale = if (isPinched) 1.07f else 1.0f
+            holder.container.scaleX = scale
+            holder.container.scaleY = scale
+
             holder.letterView.setTextColor(if (isPinched) COLOR_DARK_TEXT else COLOR_TEXT_PRIMARY)
             holder.labelView.setTextColor(
                 when {
@@ -439,31 +766,104 @@ class PredictiveFingerInputMethodService : InputMethodService() {
                     else -> COLOR_TEXT_MUTED
                 },
             )
+            holder.subCueView?.setTextColor(
+                if (isPinched) COLOR_DARK_TEXT else COLOR_ACCENT_GLOW,
+            )
         }
     }
 
     private fun buildKeyboardView(): View {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(COLOR_SURFACE_BG)
-            setPadding(dp(12), dp(8), dp(12), dp(10))
+        // Pre-allocate all reusable drawables once per view creation
+        dotLiveBg = roundedDrawable(fillColor = COLOR_ACCENT_CYAN, cornerRadiusPx = dp(6).toFloat())
+        dotWaitingBg = roundedDrawable(fillColor = COLOR_ACCENT_GLOW, cornerRadiusPx = dp(6).toFloat())
+        dotAlertBg = roundedDrawable(fillColor = COLOR_AMBER_PILL, cornerRadiusPx = dp(6).toFloat())
+
+        ctaPermissionBg = roundedDrawable(
+            fillColor = COLOR_ACCENT_CYAN,
+            strokeColor = COLOR_ACCENT_GLOW,
+            strokeWidthPx = dp(1),
+            cornerRadiusPx = dp(12).toFloat(),
+        )
+        ctaFullSpaceBg = roundedDrawable(
+            fillColor = COLOR_HUD_CHIP_EMPHASIS_BG,
+            strokeColor = COLOR_ACCENT_GLOW,
+            strokeWidthPx = dp(1),
+            cornerRadiusPx = dp(12).toFloat(),
+        )
+        ctaSubtleBg = roundedDrawable(
+            fillColor = COLOR_CONTROL_GLASS_BG,
+            strokeColor = COLOR_GLASS_BORDER,
+            strokeWidthPx = dp(1),
+            cornerRadiusPx = dp(12).toFloat(),
+        )
+
+        pillDisabledBg = roundedDrawable(
+            fillColor = COLOR_PILL_DISABLED_BG,
+            strokeColor = COLOR_KEY_STROKE,
+            strokeWidthPx = dp(1),
+            cornerRadiusPx = dp(22).toFloat(),
+        )
+        pillActiveBg = roundedDrawable(
+            fillColor = COLOR_AMBER_PILL,
+            strokeColor = COLOR_AMBER_LIGHT,
+            strokeWidthPx = dp(1),
+            cornerRadiusPx = dp(22).toFloat(),
+        )
+        pillThumbHighlightBg = roundedDrawable(
+            fillColor = COLOR_AMBER_LIGHT,
+            strokeColor = COLOR_ACCENT_CYAN,
+            strokeWidthPx = dp(2),
+            cornerRadiusPx = dp(22).toFloat(),
+        )
+
+        abcNormalBg = roundedDrawable(
+            fillColor = COLOR_CONTROL_GLASS_BG,
+            strokeColor = COLOR_GLASS_BORDER,
+            strokeWidthPx = dp(1),
+            cornerRadiusPx = dp(12).toFloat(),
+        )
+        abcActiveBg = roundedDrawable(
+            fillColor = COLOR_ACCENT_CYAN,
+            strokeColor = COLOR_ACCENT_GLOW,
+            strokeWidthPx = dp(1),
+            cornerRadiusPx = dp(12).toFloat(),
+        )
+
+        val outerWrapper = FrameLayout(this).apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            setPadding(dp(10), dp(4), dp(10), dp(8))
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             )
         }
 
-        // 1. Hand-tracking status banner
-        val statusBanner = LinearLayout(this).apply {
+        val glassRoot = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedDrawable(
+                fillColor = COLOR_GLASS_SURFACE_BG,
+                strokeColor = COLOR_GLASS_BORDER,
+                strokeWidthPx = dp(1),
+                cornerRadiusPx = dp(24).toFloat(),
+            )
+            setPadding(dp(14), dp(10), dp(14), dp(12))
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+            )
+        }
+
+        // 1. Spatial HUD Header: Live status indicator + actionable CTA + Settings + ABC
+        val headerRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = roundedDrawable(
-                fillColor = COLOR_BANNER_BG,
+                fillColor = COLOR_BANNER_GLASS_BG,
                 strokeColor = COLOR_KEY_STROKE,
                 strokeWidthPx = dp(1),
-                cornerRadiusPx = dp(8).toFloat(),
+                cornerRadiusPx = dp(14).toFloat(),
             )
-            setPadding(dp(10), dp(5), dp(10), dp(5))
+            setPadding(dp(10), dp(6), dp(8), dp(6))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -473,7 +873,7 @@ class PredictiveFingerInputMethodService : InputMethodService() {
         }
 
         val dot = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(8), dp(8)).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(9), dp(9)).apply {
                 marginEnd = dp(8)
             }
         }
@@ -482,17 +882,83 @@ class PredictiveFingerInputMethodService : InputMethodService() {
         val statusLabel = TextView(this).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            maxLines = 1
+            maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(8)
+            }
         }
         statusTextView = statusLabel
 
-        statusBanner.addView(dot)
-        statusBanner.addView(statusLabel)
-        root.addView(statusBanner)
+        val ctaChip = TextView(this).apply {
+            text = "XR Full Space"
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            isClickable = true
+            isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                marginEnd = dp(6)
+            }
+            setOnClickListener { openFullSpaceXrActivity() }
+        }
+        actionCtaButton = ctaChip
 
-        // 2. Top action bar: #1 word-completion pill + Space + Backspace + ABC toggle
+        val settingsChip = TextView(this).apply {
+            text = "⚙"
+            contentDescription = "TapTypeXR Settings"
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(COLOR_TEXT_PRIMARY)
+            background = roundedDrawable(
+                fillColor = COLOR_CONTROL_GLASS_BG,
+                strokeColor = COLOR_GLASS_BORDER,
+                strokeWidthPx = dp(1),
+                cornerRadiusPx = dp(12).toFloat(),
+            )
+            setPadding(dp(10), dp(5), dp(10), dp(5))
+            isClickable = true
+            isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                marginEnd = dp(6)
+            }
+            setOnClickListener { openSettingsActivity() }
+        }
+
+        val abcButton = TextView(this).apply {
+            text = "ABC"
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(COLOR_TEXT_PRIMARY)
+            background = abcNormalBg
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            isClickable = true
+            isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            )
+            setOnClickListener { setQwertyVisible(!qwertyVisible) }
+        }
+        abcToggleButton = abcButton
+
+        headerRow.addView(dot)
+        headerRow.addView(statusLabel)
+        headerRow.addView(ctaChip)
+        headerRow.addView(settingsChip)
+        headerRow.addView(abcButton)
+        glassRoot.addView(headerRow)
+
+        // 2. Center Amber #1 Word Completion Pill flanked by compact Backspace / Space chips
         val actionBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -504,43 +970,44 @@ class PredictiveFingerInputMethodService : InputMethodService() {
             }
         }
 
+        val backspaceButton = createControlButton("⌫", weight = 0.95f) {
+            dispatchAction(KeyAction.Backspace)
+        }
+        backspaceControlButton = backspaceButton
+
         val topWordPill = TextView(this).apply {
             gravity = Gravity.CENTER
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             typeface = Typeface.DEFAULT_BOLD
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            setPadding(dp(14), dp(9), dp(14), dp(9))
+            setPadding(dp(16), dp(8), dp(16), dp(8))
             isClickable = true
             isFocusable = true
-            layoutParams = LinearLayout.LayoutParams(0, dp(42), 2.4f).apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(42), 2.7f).apply {
                 marginEnd = dp(6)
             }
             setOnClickListener { dispatchAction(KeyAction.CompleteWord) }
         }
         topWordPillView = topWordPill
 
-        val spaceButton = createControlButton("SPACE", weight = 1.1f) {
+        val spaceButton = createControlButton("SPACE", weight = 1.15f, endMarginDp = 0) {
             dispatchAction(KeyAction.Space)
         }
-        val backspaceButton = createControlButton("⌫", weight = 0.85f) {
-            dispatchAction(KeyAction.Backspace)
-        }
-        val abcButton = createControlButton("ABC", weight = 0.85f, endMarginDp = 0) {
-            setQwertyVisible(!qwertyVisible)
-        }
-        abcToggleButton = abcButton
+        spaceControlButton = spaceButton
 
+        actionBar.addView(backspaceButton)
         actionBar.addView(topWordPill)
         actionBar.addView(spaceButton)
-        actionBar.addView(backspaceButton)
-        actionBar.addView(abcButton)
-        root.addView(actionBar)
+        glassRoot.addView(actionBar)
 
-        // 3. 8-finger dynamic predicted letter keys (Left Pinky..Index | Right Index..Pinky)
+        // 3. Curved Stitch-style 8-finger visual arc legend (live pinch highlight + graceful tap backup)
         val keysRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            clipChildren = false
+            clipToPadding = false
+            setPadding(0, dp(2), 0, dp(2))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -548,42 +1015,45 @@ class PredictiveFingerInputMethodService : InputMethodService() {
         }
         fingerKeysRow = keysRow
 
-        LEFT_HAND_SLOTS.forEachIndexed { index, (slot, shortLabel) ->
+        LEFT_HAND_SLOTS.forEachIndexed { index, spec ->
             keysRow.addView(
                 createFingerKeyView(
-                    slot = slot,
-                    shortLabel = shortLabel,
-                    endMarginDp = if (index < LEFT_HAND_SLOTS.lastIndex) 4 else 0,
+                    spec = spec,
+                    endMarginDp = if (index < LEFT_HAND_SLOTS.lastIndex) 5 else 0,
                 ),
             )
         }
 
-        val divider = View(this).apply {
-            setBackgroundColor(COLOR_DIVIDER)
-            layoutParams = LinearLayout.LayoutParams(dp(2), dp(52)).apply {
-                marginStart = dp(8)
-                marginEnd = dp(8)
+        val thumbGapDivider = View(this).apply {
+            background = roundedDrawable(
+                fillColor = COLOR_DIVIDER,
+                cornerRadiusPx = dp(2).toFloat(),
+            )
+            layoutParams = LinearLayout.LayoutParams(dp(2), dp(46)).apply {
+                marginStart = dp(10)
+                marginEnd = dp(10)
+                topMargin = dp(10)
             }
         }
-        keysRow.addView(divider)
+        keysRow.addView(thumbGapDivider)
 
-        RIGHT_HAND_SLOTS.forEachIndexed { index, (slot, shortLabel) ->
+        RIGHT_HAND_SLOTS.forEachIndexed { index, spec ->
             keysRow.addView(
                 createFingerKeyView(
-                    slot = slot,
-                    shortLabel = shortLabel,
-                    endMarginDp = if (index < RIGHT_HAND_SLOTS.lastIndex) 4 else 0,
+                    spec = spec,
+                    endMarginDp = if (index < RIGHT_HAND_SLOTS.lastIndex) 5 else 0,
                 ),
             )
         }
-        root.addView(keysRow)
+        glassRoot.addView(keysRow)
 
         // 4. Compact 2D QWERTY fallback panel (toggled by "ABC", auto-closes after tap)
         val qwerty = buildQwertyPanel()
         qwertyPanel = qwerty
-        root.addView(qwerty)
+        glassRoot.addView(qwerty)
 
-        return root
+        outerWrapper.addView(glassRoot)
+        return outerWrapper
     }
 
     private fun createControlButton(
@@ -595,14 +1065,14 @@ class PredictiveFingerInputMethodService : InputMethodService() {
         return TextView(this).apply {
             text = label
             gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(COLOR_TEXT_PRIMARY)
             background = roundedDrawable(
-                fillColor = COLOR_CONTROL_BG,
-                strokeColor = COLOR_KEY_STROKE,
+                fillColor = COLOR_CONTROL_GLASS_BG,
+                strokeColor = COLOR_GLASS_BORDER,
                 strokeWidthPx = dp(1),
-                cornerRadiusPx = dp(10).toFloat(),
+                cornerRadiusPx = dp(14).toFloat(),
             )
             isClickable = true
             isFocusable = true
@@ -616,17 +1086,40 @@ class PredictiveFingerInputMethodService : InputMethodService() {
     }
 
     private fun createFingerKeyView(
-        slot: FingerSlot,
-        shortLabel: String,
+        spec: FingerArcSpec,
         endMarginDp: Int,
     ): LinearLayout {
+        val isIndex = spec.slot.finger == Finger.INDEX
+        val cornerPx = dp(18).toFloat()
+
+        val liveIdleBg = roundedDrawable(
+            fillColor = if (isIndex) COLOR_HUD_INDEX_BG else COLOR_HUD_KEY_BG,
+            strokeColor = if (isIndex) COLOR_ACCENT_GLOW else COLOR_GLASS_BORDER,
+            strokeWidthPx = dp(if (isIndex) 2 else 1),
+            cornerRadiusPx = cornerPx,
+        )
+        val fallbackIdleBg = roundedDrawable(
+            fillColor = if (isIndex) COLOR_INDEX_KEY_BG else COLOR_KEY_BG,
+            strokeColor = if (isIndex) COLOR_ACCENT_GLOW else COLOR_KEY_STROKE,
+            strokeWidthPx = dp(if (isIndex) 2 else 1),
+            cornerRadiusPx = cornerPx,
+        )
+        val pinchedBg = roundedDrawable(
+            fillColor = COLOR_ACCENT_CYAN,
+            strokeColor = COLOR_ACCENT_GLOW,
+            strokeWidthPx = dp(2),
+            cornerRadiusPx = cornerPx,
+        )
+
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(4), dp(6), dp(4), dp(6))
+            setPadding(dp(4), dp(4), dp(4), dp(4))
             isClickable = true
             isFocusable = true
-            layoutParams = LinearLayout.LayoutParams(0, dp(64), 1f).apply {
+            background = fallbackIdleBg
+            layoutParams = LinearLayout.LayoutParams(0, dp(spec.heightDp), spec.weight).apply {
+                topMargin = dp(spec.topOffsetDp)
                 if (endMarginDp > 0) {
                     marginEnd = dp(endMarginDp)
                 }
@@ -634,30 +1127,47 @@ class PredictiveFingerInputMethodService : InputMethodService() {
         }
 
         val labelView = TextView(this).apply {
-            text = shortLabel
+            text = spec.shortLabel
             gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(COLOR_TEXT_MUTED)
+            setTextColor(if (isIndex) COLOR_ACCENT_GLOW else COLOR_TEXT_MUTED)
         }
 
         val letterView = TextView(this).apply {
             text = "·"
             gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, spec.letterSp)
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(COLOR_TEXT_PRIMARY)
         }
 
+        val subCueView = spec.subCue?.let { cue ->
+            TextView(this).apply {
+                text = cue
+                gravity = Gravity.CENTER
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f)
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(COLOR_ACCENT_GLOW)
+            }
+        }
+
         container.addView(labelView)
         container.addView(letterView)
+        if (subCueView != null) {
+            container.addView(subCueView)
+        }
 
         val holder = FingerKeyViewHolder(
             container = container,
             labelView = labelView,
             letterView = letterView,
+            subCueView = subCueView,
+            liveIdleBg = liveIdleBg,
+            fallbackIdleBg = fallbackIdleBg,
+            pinchedBg = pinchedBg,
         )
-        fingerKeyHolders[slot] = holder
+        fingerKeyHolders[spec.slot] = holder
 
         container.setOnClickListener {
             val ch = holder.boundChar ?: return@setOnClickListener
@@ -709,7 +1219,7 @@ class PredictiveFingerInputMethodService : InputMethodService() {
                         fillColor = COLOR_KEY_BG,
                         strokeColor = COLOR_KEY_STROKE,
                         strokeWidthPx = dp(1),
-                        cornerRadiusPx = dp(8).toFloat(),
+                        cornerRadiusPx = dp(10).toFloat(),
                     )
                     isClickable = true
                     isFocusable = true
@@ -729,6 +1239,14 @@ class PredictiveFingerInputMethodService : InputMethodService() {
         }
 
         return panel
+    }
+
+    private fun Throwable.readableReason(): String {
+        val msg = message?.trim()
+        return when {
+            !msg.isNullOrEmpty() -> msg.take(72)
+            else -> this::class.simpleName ?: "Error"
+        }
     }
 
     private fun roundedDrawable(
@@ -755,11 +1273,36 @@ class PredictiveFingerInputMethodService : InputMethodService() {
         ).toInt()
     }
 
+    private enum class ImeTrackingMode {
+        CONNECTING,
+        PERMISSION_REQUIRED,
+        SESSION_WAITING_FOR_HANDS,
+        LIVE_HANDS_TRACKED,
+        OS_PAUSED_OR_RESTRICTED,
+        UNAVAILABLE,
+    }
+
+    private data class FingerArcSpec(
+        val slot: FingerSlot,
+        val shortLabel: String,
+        val heightDp: Int,
+        val topOffsetDp: Int,
+        val letterSp: Float,
+        val weight: Float,
+        val subCue: String? = null,
+    )
+
     private class FingerKeyViewHolder(
         val container: LinearLayout,
         val labelView: TextView,
         val letterView: TextView,
+        val subCueView: TextView?,
+        val liveIdleBg: GradientDrawable,
+        val fallbackIdleBg: GradientDrawable,
+        val pinchedBg: GradientDrawable,
         var boundChar: Char? = null,
+        var lastPinched: Boolean? = null,
+        var lastLiveMode: Boolean? = null,
     )
 
     private class ImeSessionLifecycleOwner : LifecycleOwner {
@@ -767,19 +1310,36 @@ class PredictiveFingerInputMethodService : InputMethodService() {
         override val lifecycle: Lifecycle
             get() = registry
 
-        fun moveToResumed() {
-            registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
-            registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
-            registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        fun moveToCreated() {
+            if (registry.currentState == Lifecycle.State.INITIALIZED) {
+                registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+            }
         }
 
-        fun moveToDestroyed() {
+        fun moveToResumed() {
+            if (registry.currentState == Lifecycle.State.DESTROYED) return
+            moveToCreated()
+            if (!registry.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            }
+            if (!registry.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+            }
+        }
+
+        fun moveToPaused() {
+            if (registry.currentState == Lifecycle.State.DESTROYED) return
             if (registry.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                 registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
             }
             if (registry.currentState.isAtLeast(Lifecycle.State.STARTED)) {
                 registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
             }
+        }
+
+        fun moveToDestroyed() {
+            if (registry.currentState == Lifecycle.State.DESTROYED) return
+            moveToPaused()
             if (registry.currentState.isAtLeast(Lifecycle.State.CREATED)) {
                 registry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
             }
@@ -787,24 +1347,80 @@ class PredictiveFingerInputMethodService : InputMethodService() {
     }
 
     private companion object {
-        const val DEFAULT_FALLBACK_STATUS =
-            "2D Tap Fallback — Waiting for Android XR hand tracking"
-
-        val DEFAULT_HEAD_FORWARD = Vec3(0f, 0f, -1f)
-        val DEFAULT_HEAD_UP = Vec3(0f, 1f, 0f)
+        const val DEFAULT_CONNECTING_STATUS = "Connecting to Android XR hand tracking…"
+        const val OS_PAUSE_DETECT_DELAY_MS = 4500L
+        const val HAND_LOST_GRACE_MS = 1400L
 
         val LEFT_HAND_SLOTS = listOf(
-            FingerSlot(HandSide.LEFT, Finger.PINKY) to "LP",
-            FingerSlot(HandSide.LEFT, Finger.RING) to "LR",
-            FingerSlot(HandSide.LEFT, Finger.MIDDLE) to "LM",
-            FingerSlot(HandSide.LEFT, Finger.INDEX) to "LI",
+            FingerArcSpec(
+                slot = FingerSlot(HandSide.LEFT, Finger.PINKY),
+                shortLabel = "LP",
+                heightDp = 52,
+                topOffsetDp = 16,
+                letterSp = 18f,
+                weight = 0.92f,
+            ),
+            FingerArcSpec(
+                slot = FingerSlot(HandSide.LEFT, Finger.RING),
+                shortLabel = "LR",
+                heightDp = 56,
+                topOffsetDp = 10,
+                letterSp = 19f,
+                weight = 0.98f,
+            ),
+            FingerArcSpec(
+                slot = FingerSlot(HandSide.LEFT, Finger.MIDDLE),
+                shortLabel = "LM",
+                heightDp = 62,
+                topOffsetDp = 4,
+                letterSp = 21f,
+                weight = 1.04f,
+            ),
+            FingerArcSpec(
+                slot = FingerSlot(HandSide.LEFT, Finger.INDEX),
+                shortLabel = "LI",
+                heightDp = 68,
+                topOffsetDp = 0,
+                letterSp = 22f,
+                weight = 1.14f,
+                subCue = "⌄ DEL",
+            ),
         )
 
         val RIGHT_HAND_SLOTS = listOf(
-            FingerSlot(HandSide.RIGHT, Finger.INDEX) to "RI",
-            FingerSlot(HandSide.RIGHT, Finger.MIDDLE) to "RM",
-            FingerSlot(HandSide.RIGHT, Finger.RING) to "RR",
-            FingerSlot(HandSide.RIGHT, Finger.PINKY) to "RP",
+            FingerArcSpec(
+                slot = FingerSlot(HandSide.RIGHT, Finger.INDEX),
+                shortLabel = "RI",
+                heightDp = 68,
+                topOffsetDp = 0,
+                letterSp = 22f,
+                weight = 1.14f,
+                subCue = "⌄ SPC",
+            ),
+            FingerArcSpec(
+                slot = FingerSlot(HandSide.RIGHT, Finger.MIDDLE),
+                shortLabel = "RM",
+                heightDp = 62,
+                topOffsetDp = 4,
+                letterSp = 21f,
+                weight = 1.04f,
+            ),
+            FingerArcSpec(
+                slot = FingerSlot(HandSide.RIGHT, Finger.RING),
+                shortLabel = "RR",
+                heightDp = 56,
+                topOffsetDp = 10,
+                letterSp = 19f,
+                weight = 0.98f,
+            ),
+            FingerArcSpec(
+                slot = FingerSlot(HandSide.RIGHT, Finger.PINKY),
+                shortLabel = "RP",
+                heightDp = 52,
+                topOffsetDp = 16,
+                letterSp = 18f,
+                weight = 0.92f,
+            ),
         )
 
         val QWERTY_ROWS = listOf(
@@ -813,25 +1429,27 @@ class PredictiveFingerInputMethodService : InputMethodService() {
             "zxcvbnm".toList(),
         )
 
-        val COLOR_SURFACE_BG = Color.parseColor("#0F131C")
-        val COLOR_BANNER_BG = Color.parseColor("#181C24")
-        val COLOR_KEY_BG = Color.parseColor("#262A33")
-        val COLOR_INDEX_KEY_BG = Color.parseColor("#31353E")
-        val COLOR_CONTROL_BG = Color.parseColor("#262A33")
-        val COLOR_AMBER_PILL = Color.parseColor("#FFB147")
+        // Stitch Spatial Dark-Glass Palette
+        val COLOR_GLASS_SURFACE_BG = Color.parseColor("#D80F131C")
+        val COLOR_BANNER_GLASS_BG = Color.parseColor("#B8181C24")
+        val COLOR_HUD_KEY_BG = Color.parseColor("#B8181C24")
+        val COLOR_HUD_INDEX_BG = Color.parseColor("#CC262A33")
+        val COLOR_HUD_CHIP_EMPHASIS_BG = Color.parseColor("#CC162B36")
+        val COLOR_CONTROL_GLASS_BG = Color.parseColor("#CC202530")
+        val COLOR_GLASS_BORDER = Color.parseColor("#448AEBFF")
+        val COLOR_KEY_BG = Color.parseColor("#D9262A33")
+        val COLOR_INDEX_KEY_BG = Color.parseColor("#E631353E")
+        val COLOR_AMBER_PILL = Color.parseColor("#EBFFB147")
         val COLOR_AMBER_LIGHT = Color.parseColor("#FFD6A7")
-        val COLOR_AMBER_TEXT = Color.parseColor("#704500")
-        val COLOR_PILL_DISABLED_BG = Color.parseColor("#181C24")
-        val COLOR_KEY_STROKE = Color.parseColor("#3C494C")
-        val COLOR_DIVIDER = Color.parseColor("#3C494C")
+        val COLOR_AMBER_TEXT = Color.parseColor("#4A2B00")
+        val COLOR_PILL_DISABLED_BG = Color.parseColor("#B8181C24")
+        val COLOR_KEY_STROKE = Color.parseColor("#4D3C494C")
+        val COLOR_DIVIDER = Color.parseColor("#558AEBFF")
         val COLOR_ACCENT_CYAN = Color.parseColor("#22D3EE")
         val COLOR_ACCENT_GLOW = Color.parseColor("#8AEBFF")
-        val COLOR_LIVE_GREEN = Color.parseColor("#22D3EE")
-        val COLOR_LIVE_TEXT = Color.parseColor("#8AEBFF")
-        val COLOR_FALLBACK_AMBER = Color.parseColor("#FFB147")
         val COLOR_FALLBACK_TEXT = Color.parseColor("#FFD6A7")
         val COLOR_TEXT_PRIMARY = Color.parseColor("#DFE2EE")
         val COLOR_TEXT_MUTED = Color.parseColor("#BBC9CD")
-        val COLOR_DARK_TEXT = Color.parseColor("#005763")
+        val COLOR_DARK_TEXT = Color.parseColor("#00363E")
     }
 }

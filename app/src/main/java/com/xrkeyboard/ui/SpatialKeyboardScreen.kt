@@ -58,6 +58,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SpaceBar
 import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -170,12 +171,15 @@ private val RightHandOrder = listOf(Finger.INDEX, Finger.MIDDLE, Finger.RING, Fi
  * Top-level adaptive screen for **TapTypeXR** (8-Finger Dynamic Predictive Spatial Keyboard).
  *
  * Implements the Material 3 Spatial Dark Frosted Glassmorphism design system across both:
- * - True Android XR Full Space ([Subspace] + floating [SpatialPanel]s), and
- * - Standard 2D Android displays/emulators with full interactive touch & mock gesture simulation.
+ * - True Android XR Full Space ([Subspace] + compact elevated HUD panels while live 3D fingertip
+ *   badges float directly over the user's hands via `SpatialFingerBadgeOverlay`), and
+ * - Standard 2D Android displays/emulators or Mock Simulator mode with full interactive touch.
  */
 @Composable
 fun SpatialKeyboardScreen(
     viewModel: KeyboardViewModel,
+    onRequestHandPermission: () -> Unit = {},
+    onRetryXrTracking: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -184,7 +188,7 @@ fun SpatialKeyboardScreen(
     val onFingerClick: (FingerSlot) -> Unit = { slot ->
         if (uiState.useMockHands) {
             viewModel.mockController.simulateFingertipPinch(slot)
-        } else {
+        } else if (!isSpatialUiEnabled) {
             uiState.predictionState.fingerLetters[slot]?.let { ch ->
                 viewModel.dispatchAction(KeyAction.CharInput(ch))
             }
@@ -194,7 +198,7 @@ fun SpatialKeyboardScreen(
     val onThumbPillClick: () -> Unit = {
         if (uiState.useMockHands) {
             viewModel.mockController.simulateThumbTap()
-        } else {
+        } else if (!isSpatialUiEnabled) {
             viewModel.dispatchAction(KeyAction.CompleteWord)
         }
     }
@@ -229,6 +233,8 @@ fun SpatialKeyboardScreen(
                 onSetPinchSensitivity = viewModel::setPinchSensitivity,
                 onSetDominantHand = viewModel::setDominantHand,
                 onResetMockPose = { viewModel.mockController.resetPose() },
+                onRequestHandPermission = onRequestHandPermission,
+                onRetryXrTracking = onRetryXrTracking,
             )
         } else {
             FlatSpatialSandboxLayout(
@@ -259,6 +265,8 @@ fun SpatialKeyboardScreen(
                 onSetPinchSensitivity = viewModel::setPinchSensitivity,
                 onSetDominantHand = viewModel::setDominantHand,
                 onResetMockPose = { viewModel.mockController.resetPose() },
+                onRequestHandPermission = onRequestHandPermission,
+                onRetryXrTracking = onRetryXrTracking,
                 modifier = modifier,
             )
         }
@@ -282,20 +290,35 @@ private fun SpatialSubspaceKeyboardLayout(
     onSetPinchSensitivity: (Int) -> Unit,
     onSetDominantHand: (HandSide) -> Unit,
     onResetMockPose: () -> Unit,
+    onRequestHandPermission: () -> Unit,
+    onRetryXrTracking: () -> Unit,
 ) {
     var isSettingsOpen by rememberSaveable { mutableStateOf(false) }
+    val showWarningBanner = !uiState.hasHandPermission || uiState.trackingStatus is HandTrackingStatus.Unavailable
+    val isLiveSpatialMode = !uiState.useMockHands
 
     Subspace {
         SpatialBox(alignment = SpatialAlignment.Center) {
+            // In live XR mode, elevate the compact Editor + Suggestions HUD comfortably above
+            // the user's real hands so the 3D SpatialFingerBadgeOverlay floats cleanly below.
+            val columnModifier = if (isLiveSpatialMode) {
+                SubspaceModifier
+                    .offset(x = 0.dp, y = 110.dp, z = 0.dp)
+                    .padding(16.dp)
+            } else {
+                SubspaceModifier.padding(16.dp)
+            }
+
             SpatialColumn(
-                modifier = SubspaceModifier.padding(16.dp),
+                modifier = columnModifier,
                 horizontalAlignment = SpatialAlignment.CenterHorizontally,
-                verticalArrangement = SpatialArrangement.spacedBy(14.dp),
+                verticalArrangement = SpatialArrangement.spacedBy(12.dp),
             ) {
-                // 1. Floating Spatial Text-Editor Window
-                val editorHeight = if (isSettingsOpen) 360.dp else 208.dp
+                // 1. Compact Floating Spatial Text-Editor Window
+                val baseEditorHeight = if (isSettingsOpen) 368.dp else 210.dp
+                val editorHeight = if (showWarningBanner) baseEditorHeight + 60.dp else baseEditorHeight
                 SpatialPanel(
-                    modifier = SubspaceModifier.width(860.dp).height(editorHeight),
+                    modifier = SubspaceModifier.width(840.dp).height(editorHeight),
                     shape = SpatialRoundedCornerShape(CornerSize(28.dp)),
                 ) {
                     SandboxEditorPanel(
@@ -307,14 +330,16 @@ private fun SpatialSubspaceKeyboardLayout(
                         onSetPinchSensitivity = onSetPinchSensitivity,
                         onSetDominantHand = onSetDominantHand,
                         onResetMockPose = onResetMockPose,
+                        onRequestHandPermission = onRequestHandPermission,
+                        onRetryXrTracking = onRetryXrTracking,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
 
                 // 2. Floating Context & Secondary Word Suggestions Bar
                 SpatialPanel(
-                    modifier = SubspaceModifier.width(860.dp).height(64.dp),
-                    shape = SpatialRoundedCornerShape(CornerSize(32.dp)),
+                    modifier = SubspaceModifier.width(840.dp).height(62.dp),
+                    shape = SpatialRoundedCornerShape(CornerSize(31.dp)),
                 ) {
                     ContextSuggestionsBar(
                         uiState = uiState,
@@ -323,35 +348,56 @@ private fun SpatialSubspaceKeyboardLayout(
                     )
                 }
 
-                // 3. Windowless 8-Finger Predictive Arc + Center Amber Completion Pill + Bottom Controls
-                SpatialPanel(
-                    modifier = SubspaceModifier.width(940.dp).height(340.dp),
-                    shape = SpatialRoundedCornerShape(CornerSize(28.dp)),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Transparent)
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.SpaceBetween,
+                if (isLiveSpatialMode) {
+                    // 3a. Live XR Full Space: NO giant flat 8-button window!
+                    // The 8 letters + amber thumb pill float directly in 3D over the user's real
+                    // fingertips via SpatialFingerBadgeOverlay. Float only a slim utility pill bar.
+                    SpatialPanel(
+                        modifier = SubspaceModifier.width(780.dp).height(62.dp),
+                        shape = SpatialRoundedCornerShape(CornerSize(31.dp)),
                     ) {
-                        PredictiveArcStage(
+                        SpatialLiveUtilityPillBar(
                             uiState = uiState,
-                            onFingerClick = onFingerClick,
-                            onThumbPillClick = onThumbPillClick,
-                            onSpace = onSpace,
-                            onBackspace = onBackspace,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                        )
-                        BottomModeControls(
-                            isQwertyOpen = uiState.isFallbackQwertyOpen,
-                            isSymbolsOpen = uiState.isSymbolsOpen,
+                            isSettingsOpen = isSettingsOpen,
                             onToggleQwerty = onToggleQwerty,
                             onToggleSymbols = onToggleSymbols,
+                            onToggleSettings = { isSettingsOpen = !isSettingsOpen },
+                            onRequestHandPermission = onRequestHandPermission,
+                            onRetryXrTracking = onRetryXrTracking,
+                            modifier = Modifier.fillMaxSize(),
                         )
+                    }
+                } else {
+                    // 3b. Mock Simulator Mode inside XR Subspace: keep interactive 2D arc stage
+                    SpatialPanel(
+                        modifier = SubspaceModifier.width(940.dp).height(340.dp),
+                        shape = SpatialRoundedCornerShape(CornerSize(28.dp)),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Transparent)
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            PredictiveArcStage(
+                                uiState = uiState,
+                                onFingerClick = onFingerClick,
+                                onThumbPillClick = onThumbPillClick,
+                                onSpace = onSpace,
+                                onBackspace = onBackspace,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                            )
+                            BottomModeControls(
+                                isQwertyOpen = uiState.isFallbackQwertyOpen,
+                                isSymbolsOpen = uiState.isSymbolsOpen,
+                                onToggleQwerty = onToggleQwerty,
+                                onToggleSymbols = onToggleSymbols,
+                            )
+                        }
                     }
                 }
             }
@@ -365,6 +411,199 @@ private fun SpatialSubspaceKeyboardLayout(
                     onBackspace = onBackspace,
                     onClose = if (uiState.isSymbolsOpen) onToggleSymbols else onToggleQwerty,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Slim floating utility pill bar used in Android XR Full Space when live 3D fingertip badges are
+ * active (`ABC`, `123`, `Settings`, and real-time hand-tracking status / permission action).
+ */
+@Composable
+private fun SpatialLiveUtilityPillBar(
+    uiState: KeyboardUiState,
+    isSettingsOpen: Boolean,
+    onToggleQwerty: () -> Unit,
+    onToggleSymbols: () -> Unit,
+    onToggleSettings: () -> Unit,
+    onRequestHandPermission: () -> Unit,
+    onRetryXrTracking: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isActive = uiState.trackingStatus is HandTrackingStatus.Active
+    val anyHandTracked = uiState.leftHandTracked || uiState.rightHandTracked
+    val statusText = resolveLiveStatusLabel(uiState)
+    val needsAttention = !uiState.hasHandPermission || uiState.trackingStatus is HandTrackingStatus.Unavailable
+
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = SpatialSurfaceLow.copy(alpha = 0.86f),
+        border = BorderStroke(1.dp, SpatialOutlineVariant.copy(alpha = 0.55f)),
+        shadowElevation = 10.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                // ABC QWERTY Toggle
+                Surface(
+                    shape = CircleShape,
+                    color = if (uiState.isFallbackQwertyOpen) {
+                        SpatialPrimaryContainer.copy(alpha = 0.24f)
+                    } else {
+                        SpatialSurfaceHigh.copy(alpha = 0.88f)
+                    },
+                    border = BorderStroke(
+                        1.dp,
+                        if (uiState.isFallbackQwertyOpen) SpatialPrimary.copy(alpha = 0.72f) else SpatialOutlineVariant.copy(alpha = 0.55f),
+                    ),
+                    modifier = Modifier.clickable(onClick = onToggleQwerty),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Keyboard,
+                            contentDescription = null,
+                            tint = SpatialPrimary,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Text(
+                            text = "ABC",
+                            color = SpatialOnSurface,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+
+                // 123 Symbols Toggle
+                Surface(
+                    shape = CircleShape,
+                    color = if (uiState.isSymbolsOpen) {
+                        SpatialPrimaryContainer.copy(alpha = 0.24f)
+                    } else {
+                        SpatialSurfaceHigh.copy(alpha = 0.88f)
+                    },
+                    border = BorderStroke(
+                        1.dp,
+                        if (uiState.isSymbolsOpen) SpatialPrimary.copy(alpha = 0.72f) else SpatialOutlineVariant.copy(alpha = 0.55f),
+                    ),
+                    modifier = Modifier.clickable(onClick = onToggleSymbols),
+                ) {
+                    Text(
+                        text = "123",
+                        color = if (uiState.isSymbolsOpen) SpatialPrimary else SpatialOnSurface,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
+                }
+
+                // Settings Toggle
+                Surface(
+                    shape = CircleShape,
+                    color = if (isSettingsOpen) {
+                        SpatialPrimaryContainer.copy(alpha = 0.24f)
+                    } else {
+                        SpatialSurfaceHigh.copy(alpha = 0.88f)
+                    },
+                    border = BorderStroke(
+                        1.dp,
+                        if (isSettingsOpen) SpatialPrimary.copy(alpha = 0.72f) else SpatialOutlineVariant.copy(alpha = 0.55f),
+                    ),
+                    modifier = Modifier.clickable(onClick = onToggleSettings),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = "Settings",
+                            tint = if (isSettingsOpen) SpatialPrimary else SpatialOnSurfaceVariant,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Text(
+                            text = "Settings",
+                            color = if (isSettingsOpen) SpatialPrimary else SpatialOnSurface,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+            }
+
+            // Right: Live Hand Status Pill or Grant Permission / Retry XR CTA
+            Surface(
+                shape = CircleShape,
+                color = when {
+                    !uiState.hasHandPermission -> SpatialTertiaryContainer
+                    needsAttention -> SpatialTertiaryContainer.copy(alpha = 0.22f)
+                    isActive && anyHandTracked -> SpatialPrimaryContainer.copy(alpha = 0.18f)
+                    else -> SpatialSurfaceHigh.copy(alpha = 0.9f)
+                },
+                border = BorderStroke(
+                    1.dp,
+                    when {
+                        !uiState.hasHandPermission -> SpatialTertiary
+                        needsAttention -> SpatialTertiary.copy(alpha = 0.7f)
+                        isActive && anyHandTracked -> SpatialPrimary.copy(alpha = 0.65f)
+                        else -> SpatialSecondary.copy(alpha = 0.45f)
+                    },
+                ),
+                modifier = Modifier.clickable(enabled = needsAttention) {
+                    if (!uiState.hasHandPermission) {
+                        onRequestHandPermission()
+                    } else {
+                        onRetryXrTracking()
+                    }
+                },
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    !uiState.hasHandPermission -> SpatialOnTertiaryContainer
+                                    needsAttention -> SpatialTertiary
+                                    isActive && anyHandTracked -> SpatialPrimaryContainer
+                                    else -> SpatialTertiary
+                                },
+                            ),
+                    )
+                    Text(
+                        text = statusText,
+                        color = when {
+                            !uiState.hasHandPermission -> SpatialOnTertiaryContainer
+                            needsAttention -> SpatialTertiary
+                            isActive && anyHandTracked -> SpatialPrimary
+                            else -> SpatialOnSurface
+                        },
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -414,6 +653,8 @@ private fun FlatSpatialSandboxLayout(
     onSetPinchSensitivity: (Int) -> Unit,
     onSetDominantHand: (HandSide) -> Unit,
     onResetMockPose: () -> Unit,
+    onRequestHandPermission: () -> Unit,
+    onRetryXrTracking: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var isSettingsOpen by rememberSaveable { mutableStateOf(false) }
@@ -450,6 +691,8 @@ private fun FlatSpatialSandboxLayout(
                 onSetPinchSensitivity = onSetPinchSensitivity,
                 onSetDominantHand = onSetDominantHand,
                 onResetMockPose = onResetMockPose,
+                onRequestHandPermission = onRequestHandPermission,
+                onRetryXrTracking = onRetryXrTracking,
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 880.dp),
@@ -508,6 +751,19 @@ private fun FlatSpatialSandboxLayout(
     }
 }
 
+private fun resolveLiveStatusLabel(uiState: KeyboardUiState): String = when {
+    !uiState.hasHandPermission -> "Grant Permission"
+    !uiState.useMockHands && uiState.trackingStatus is HandTrackingStatus.Active -> when {
+        uiState.leftHandTracked && uiState.rightHandTracked -> "Both Hands Live"
+        uiState.leftHandTracked -> "Left Hand Live"
+        uiState.rightHandTracked -> "Right Hand Live"
+        else -> "Raise Hands in View"
+    }
+    uiState.trackingStatus is HandTrackingStatus.Unavailable -> "Mock Simulator"
+    uiState.useMockHands -> "Mock Simulator"
+    else -> "Initializing XR..."
+}
+
 /**
  * Floating Spatial Text-Editor Window modeled directly on the Stitch Standalone XR Sandbox screen.
  */
@@ -521,6 +777,8 @@ private fun SandboxEditorPanel(
     onSetPinchSensitivity: (Int) -> Unit,
     onSetDominantHand: (HandSide) -> Unit,
     onResetMockPose: () -> Unit,
+    onRequestHandPermission: () -> Unit,
+    onRetryXrTracking: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "cursorBlink")
@@ -535,7 +793,9 @@ private fun SandboxEditorPanel(
     )
 
     val isLiveXr = !uiState.useMockHands && uiState.trackingStatus is HandTrackingStatus.Active
-    val statusLabel = if (isLiveXr) "Both Hands Tracked" else "Mock Simulator"
+    val statusLabel = resolveLiveStatusLabel(uiState)
+    val unavailableReason = (uiState.trackingStatus as? HandTrackingStatus.Unavailable)?.reason
+    val showDiagnosticBanner = !uiState.hasHandPermission || unavailableReason != null
 
     val wordCount = if (uiState.draftText.isBlank()) {
         0
@@ -586,15 +846,31 @@ private fun SandboxEditorPanel(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                 ) {
-                    // Hand-Tracking Status Pill (clickable to switch XR / Mock)
+                    // Hand-Tracking Status Pill (Grant Permission / Toggle XR vs Mock)
                     Surface(
                         shape = CircleShape,
-                        color = SpatialSurfaceHigh.copy(alpha = 0.82f),
+                        color = if (!uiState.hasHandPermission) {
+                            SpatialTertiaryContainer
+                        } else {
+                            SpatialSurfaceHigh.copy(alpha = 0.82f)
+                        },
                         border = BorderStroke(
                             1.dp,
-                            if (isLiveXr) SpatialPrimary.copy(alpha = 0.50f) else SpatialSecondary.copy(alpha = 0.35f),
+                            when {
+                                !uiState.hasHandPermission -> SpatialTertiary
+                                isLiveXr && (uiState.leftHandTracked || uiState.rightHandTracked) ->
+                                    SpatialPrimary.copy(alpha = 0.65f)
+                                isLiveXr -> SpatialTertiary.copy(alpha = 0.55f)
+                                else -> SpatialSecondary.copy(alpha = 0.35f)
+                            },
                         ),
-                        modifier = Modifier.clickable { onSetUseMockHands(isLiveXr) },
+                        modifier = Modifier.clickable {
+                            when {
+                                !uiState.hasHandPermission -> onRequestHandPermission()
+                                isLiveXr -> onSetUseMockHands(true)
+                                else -> onRetryXrTracking()
+                            }
+                        },
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -604,12 +880,20 @@ private fun SandboxEditorPanel(
                             Icon(
                                 imageVector = Icons.Rounded.PanTool,
                                 contentDescription = null,
-                                tint = SpatialPrimary,
+                                tint = when {
+                                    !uiState.hasHandPermission -> SpatialOnTertiaryContainer
+                                    isLiveXr && !(uiState.leftHandTracked || uiState.rightHandTracked) -> SpatialTertiary
+                                    else -> SpatialPrimary
+                                },
                                 modifier = Modifier.size(14.dp),
                             )
                             Text(
                                 text = statusLabel,
-                                color = SpatialPrimary,
+                                color = when {
+                                    !uiState.hasHandPermission -> SpatialOnTertiaryContainer
+                                    isLiveXr && !(uiState.leftHandTracked || uiState.rightHandTracked) -> SpatialTertiary
+                                    else -> SpatialPrimary
+                                },
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
@@ -674,6 +958,17 @@ private fun SandboxEditorPanel(
             }
 
             HorizontalDivider(color = SpatialOutlineVariant.copy(alpha = 0.35f), thickness = 1.dp)
+
+            // Surface HandTrackingStatus.Unavailable.reason or missing permission clearly with 1-tap action
+            if (showDiagnosticBanner) {
+                XrUnavailableBanner(
+                    message = unavailableReason
+                        ?: "HAND_TRACKING permission is required for live 3D finger typing.",
+                    needsPermission = !uiState.hasHandPermission,
+                    onAction = if (!uiState.hasHandPermission) onRequestHandPermission else onRetryXrTracking,
+                )
+                HorizontalDivider(color = SpatialOutlineVariant.copy(alpha = 0.35f), thickness = 1.dp)
+            }
 
             // Collapsible Settings Strip (Pinch Sensitivity + Hand Dominance + Mock Reset)
             AnimatedVisibility(
@@ -778,7 +1073,11 @@ private fun SandboxEditorPanel(
                         fontFamily = FontFamily.Monospace,
                     )
                     Text(
-                        text = "Tap both thumbs to accept prediction",
+                        text = if (isLiveXr) {
+                            "Pinch fingertips directly · Tap thumbs to complete"
+                        } else {
+                            "Tap both thumbs to accept prediction"
+                        },
                         color = SpatialOnSurfaceVariant,
                         fontSize = 12.sp,
                         maxLines = 1,
@@ -786,6 +1085,55 @@ private fun SandboxEditorPanel(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun XrUnavailableBanner(
+    message: String,
+    needsPermission: Boolean,
+    onAction: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SpatialTertiaryContainer.copy(alpha = 0.12f))
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.WarningAmber,
+            contentDescription = null,
+            tint = SpatialTertiary,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = message,
+            color = SpatialTertiary,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Surface(
+            shape = CircleShape,
+            color = if (needsPermission) SpatialTertiaryContainer else SpatialSurfaceHigh,
+            border = BorderStroke(
+                1.dp,
+                if (needsPermission) SpatialTertiary else SpatialPrimary.copy(alpha = 0.55f),
+            ),
+            modifier = Modifier.clickable(onClick = onAction),
+        ) {
+            Text(
+                text = if (needsPermission) "Grant Permission" else "Retry XR",
+                color = if (needsPermission) SpatialOnTertiaryContainer else SpatialPrimary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            )
         }
     }
 }

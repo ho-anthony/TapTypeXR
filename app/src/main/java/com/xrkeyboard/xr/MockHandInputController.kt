@@ -55,24 +55,25 @@ class MockHandInputController(
     }
 
     /**
-     * Simulates pinching [slot] (< 2.0 cm from same-hand thumb tip), holding briefly, then
-     * releasing (> 3.0 cm) back to neutral.
+     * Simulates pinching [slot] (`0.012m` from same-hand thumb tip), holding >= 50 ms so entry
+     * debounce passes cleanly, then releasing (`>= 0.065m`) back to neutral.
      */
     fun simulateFingertipPinch(slot: FingerSlot) {
         commandQueue.trySend(GestureCommand.FingertipPinch(slot))
     }
 
     /**
-     * Simulates bringing both thumb tips together (< 2.2 cm), holding briefly, then separating
-     * (> 3.5 cm) back to neutral.
+     * Simulates bringing both thumb tips together (`0.012m`), holding >= 50 ms, then separating
+     * (`0.150m >= 0.065m`) back to neutral.
      */
     fun simulateThumbTap() {
         commandQueue.trySend(GestureCommand.ThumbTap)
     }
 
     /**
-     * Simulates pinching the index finger on [hand], flicking downward (> 2.5 cm along headUp),
-     * then releasing back to neutral (Right = Space, Left = Backspace).
+     * Simulates pinching the index finger on [hand], holding >= 50 ms so debounce latches,
+     * flicking downward (`0.060m` strictly along world gravity-up `(0, 1, 0)`), then releasing
+     * (`>= 0.065m`) back to neutral (Right = Space, Left = Backspace).
      */
     fun simulateIndexFlickDown(hand: HandSide) {
         commandQueue.trySend(GestureCommand.IndexFlickDown(hand))
@@ -140,7 +141,7 @@ class MockHandInputController(
         emitFrame(neutral)
         delay(FRAME_INTERVAL_MS)
 
-        // Move the target fingertip to 0.7 cm from its same-hand thumb tip (well below 2.0 cm).
+        // Move the target fingertip to 1.2 cm from its same-hand thumb tip (well below Strict 1.8 cm).
         val pinchedFrame = neutral.withModifiedHand(slot.hand) { hand ->
             val targetPos = Vec3(
                 x = hand.thumbTip.x,
@@ -152,13 +153,13 @@ class MockHandInputController(
             )
         }
 
-        // Hold for a few frames so gesture state machine debouncing and UI glow both register cleanly.
+        // Hold >= 60 ms across multiple frames so gesture entry debounce and UI glow both register.
         repeat(PINCH_HOLD_FRAMES) {
-            emitFrame(pinchedFrame.copy(timestampMs = clockMs()))
+            emitFrame(pinchedFrame)
             delay(HOLD_STEP_MS)
         }
 
-        // Release (> 3.0 cm separation) back to neutral.
+        // Release (> 6.5 cm separation) back to neutral.
         emitFrame(createNeutralFrame())
         delay(POST_RELEASE_COOLDOWN_MS)
     }
@@ -168,7 +169,7 @@ class MockHandInputController(
         emitFrame(neutral)
         delay(FRAME_INTERVAL_MS)
 
-        // Bring both thumb tips within 1.0 cm (< 2.2 cm threshold) while fingers stay spread.
+        // Bring both thumb tips within 1.2 cm (well below all sensitivity levels) while fingers stay spread.
         val leftThumbMeet = Vec3(-THUMB_MEET_HALF_GAP_M, NEUTRAL_THUMB_Y, NEUTRAL_THUMB_Z)
         val rightThumbMeet = Vec3(THUMB_MEET_HALF_GAP_M, NEUTRAL_THUMB_Y, NEUTRAL_THUMB_Z)
 
@@ -178,11 +179,11 @@ class MockHandInputController(
         )
 
         repeat(THUMB_HOLD_FRAMES) {
-            emitFrame(touchingFrame.copy(timestampMs = clockMs()))
+            emitFrame(touchingFrame)
             delay(HOLD_STEP_MS)
         }
 
-        // Separate thumbs to 15 cm (> 3.5 cm release threshold).
+        // Separate thumbs to 15 cm (> 6.5 cm release threshold).
         emitFrame(createNeutralFrame())
         delay(POST_RELEASE_COOLDOWN_MS)
     }
@@ -195,18 +196,20 @@ class MockHandInputController(
         val baseHand = if (hand == HandSide.LEFT) neutral.left!! else neutral.right!!
         val startThumb = baseHand.thumbTip
 
-        // Step 1: Pinch index finger at starting height (distance = 0.7 cm < 2.0 cm).
+        // Step 1: Pinch index finger at starting height (distance = 1.2 cm) and hold >= 56 ms
+        // so entry debounce latches before downward travel begins.
         val initialPinch = neutral.withModifiedHand(hand) { h ->
             val pinchedIndex = Vec3(startThumb.x, startThumb.y + PINCH_CONTACT_OFFSET_M, startThumb.z)
             h.copy(fingerTips = h.fingerTips + (Finger.INDEX to pinchedIndex))
         }
-        repeat(2) {
-            emitFrame(initialPinch.copy(timestampMs = clockMs()))
+        repeat(FLICK_INITIAL_HOLD_FRAMES) {
+            emitFrame(initialPinch)
             delay(FLICK_STEP_MS)
         }
 
-        // Step 2: Flick pinched thumb + index downward by 6.0 cm (> 2.5 cm threshold along -headUp).
-        val flickOffsets = floatArrayOf(0.020f, 0.040f, 0.060f)
+        // Step 2: Flick pinched thumb + index strictly downward along world gravity-up (0, 1, 0)
+        // by 6.0 cm (cleanly exceeds 4.5 cm threshold with zero lateral drift).
+        val flickOffsets = floatArrayOf(0.020f, 0.042f, FLICK_DROP_DISTANCE_M)
         for (dropMeters in flickOffsets) {
             val flicked = neutral.withModifiedHand(hand) { h ->
                 val movedThumb = Vec3(startThumb.x, startThumb.y - dropMeters, startThumb.z)
@@ -220,16 +223,24 @@ class MockHandInputController(
                     fingerTips = h.fingerTips + (Finger.INDEX to movedIndex),
                 )
             }
-            emitFrame(flicked.copy(timestampMs = clockMs()))
+            emitFrame(flicked)
             delay(FLICK_STEP_MS)
         }
 
-        // Step 3: Release index pinch at the bottom of the flick (> 3.0 cm) before resetting hand.
+        // Step 3: Release index pinch at the bottom of the flick (>= 6.5 cm separation) before resetting.
         val releasedAtBottom = neutral.withModifiedHand(hand) { h ->
-            val bottomThumb = Vec3(startThumb.x, startThumb.y - 0.060f, startThumb.z)
-            h.copy(thumbTip = bottomThumb)
+            val bottomThumb = Vec3(startThumb.x, startThumb.y - FLICK_DROP_DISTANCE_M, startThumb.z)
+            val releasedIndex = Vec3(
+                startThumb.x,
+                bottomThumb.y + RELEASE_SEPARATION_M,
+                startThumb.z,
+            )
+            h.copy(
+                thumbTip = bottomThumb,
+                fingerTips = h.fingerTips + (Finger.INDEX to releasedIndex),
+            )
         }
-        emitFrame(releasedAtBottom.copy(timestampMs = clockMs()))
+        emitFrame(releasedAtBottom)
         delay(FLICK_STEP_MS)
 
         // Step 4: Return smoothly to neutral typing pose.
@@ -283,15 +294,18 @@ class MockHandInputController(
         private const val NEUTRAL_THUMB_X = 0.075f
         private const val NEUTRAL_THUMB_Y = -0.190f
         private const val NEUTRAL_THUMB_Z = -0.400f
-        private const val PINCH_CONTACT_OFFSET_M = 0.007f
-        private const val THUMB_MEET_HALF_GAP_M = 0.005f
+        internal const val PINCH_CONTACT_OFFSET_M = 0.012f
+        internal const val RELEASE_SEPARATION_M = 0.065f
+        internal const val FLICK_DROP_DISTANCE_M = 0.060f
+        private const val THUMB_MEET_HALF_GAP_M = 0.006f
 
         private const val FRAME_INTERVAL_MS = 16L
-        private const val HOLD_STEP_MS = 32L
-        private const val FLICK_STEP_MS = 24L
+        private const val HOLD_STEP_MS = 30L
+        private const val FLICK_STEP_MS = 28L
         private const val POST_RELEASE_COOLDOWN_MS = 28L
         private const val PINCH_HOLD_FRAMES = 3
         private const val THUMB_HOLD_FRAMES = 3
+        private const val FLICK_INITIAL_HOLD_FRAMES = 3
 
         /**
          * Left-to-right visual ordering of the 8 fingertips matching the spatial HUD and keys 1-8.

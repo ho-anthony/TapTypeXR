@@ -2,15 +2,19 @@ package com.xrkeyboard
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +40,7 @@ import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,10 +62,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -102,13 +110,29 @@ private val SettingsColorScheme = darkColorScheme(
  */
 class SettingsActivity : ComponentActivity() {
 
+    private var hasHandPermission by mutableStateOf(false)
+    private var hasHeadPermission by mutableStateOf(false)
+    private var hasPromptedPermissionsOnce = false
+
+    private val xrPermissionsLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        refreshPermissions()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        refreshPermissions()
 
         setContent {
             MaterialTheme(colorScheme = SettingsColorScheme) {
                 TapTypeSettingsScreen(
+                    hasHandPermission = hasHandPermission,
+                    hasHeadPermission = hasHeadPermission,
+                    onRefreshPermissions = ::refreshPermissions,
+                    onRequestHandTracking = ::requestHandTrackingPermissions,
+                    onOpenAppSettings = ::openAppPermissionSettings,
                     onBack = { finish() },
                     onOpenSandbox = {
                         startActivity(Intent(this, MainActivity::class.java))
@@ -117,10 +141,63 @@ class SettingsActivity : ComponentActivity() {
             }
         }
     }
+
+    private fun refreshPermissions() {
+        hasHandPermission = ContextCompat.checkSelfPermission(
+            this,
+            HAND_TRACKING_PERMISSION,
+        ) == PackageManager.PERMISSION_GRANTED
+        hasHeadPermission = ContextCompat.checkSelfPermission(
+            this,
+            HEAD_TRACKING_PERMISSION,
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun requestHandTrackingPermissions() {
+        refreshPermissions()
+        val missing = buildList {
+            if (!hasHandPermission) add(HAND_TRACKING_PERMISSION)
+            if (!hasHeadPermission) add(HEAD_TRACKING_PERMISSION)
+        }
+        if (missing.isEmpty()) return
+
+        val permanentlyDenied = hasPromptedPermissionsOnce &&
+            !hasHandPermission &&
+            !ActivityCompat.shouldShowRequestPermissionRationale(this, HAND_TRACKING_PERMISSION)
+
+        if (permanentlyDenied) {
+            openAppPermissionSettings()
+        } else {
+            hasPromptedPermissionsOnce = true
+            xrPermissionsLauncher.launch(missing.toTypedArray())
+        }
+    }
+
+    private fun openAppPermissionSettings() {
+        runCatching {
+            val intent = Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", packageName, null),
+            ).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        }
+    }
+
+    companion object {
+        const val HAND_TRACKING_PERMISSION = "android.permission.HAND_TRACKING"
+        const val HEAD_TRACKING_PERMISSION = "android.permission.HEAD_TRACKING"
+    }
 }
 
 @Composable
 private fun TapTypeSettingsScreen(
+    hasHandPermission: Boolean,
+    hasHeadPermission: Boolean,
+    onRefreshPermissions: () -> Unit,
+    onRequestHandTracking: () -> Unit,
+    onOpenAppSettings: () -> Unit,
     onBack: () -> Unit,
     onOpenSandbox: () -> Unit,
 ) {
@@ -134,10 +211,11 @@ private fun TapTypeSettingsScreen(
     var pinchSensitivity by remember { mutableIntStateOf(TapTypePreferences.getPinchSensitivity(context)) }
     var dominantHand by remember { mutableStateOf(TapTypePreferences.getDominantHand(context)) }
 
-    // Refresh IME enabled status whenever returning from Android System Input Settings.
+    // Refresh permissions and IME status whenever returning from system settings or permission dialog.
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                onRefreshPermissions()
                 isImeEnabled = checkImeEnabled(context, imm)
                 pinchSensitivity = TapTypePreferences.getPinchSensitivity(context)
                 dominantHand = TapTypePreferences.getDominantHand(context)
@@ -206,7 +284,206 @@ private fun TapTypeSettingsScreen(
                 }
             }
 
-            // Card 1: System Keyboard Setup
+            // Card 1: Hand Tracking Permission (Prominent Top Card)
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 760.dp),
+                shape = RoundedCornerShape(28.dp),
+                color = SettingsSurfaceLow.copy(alpha = 0.90f),
+                border = BorderStroke(
+                    width = if (hasHandPermission) 1.dp else 1.5.dp,
+                    color = if (hasHandPermission) {
+                        SettingsPrimary.copy(alpha = 0.45f)
+                    } else {
+                        SettingsTertiary.copy(alpha = 0.72f)
+                    },
+                ),
+                shadowElevation = 12.dp,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PanTool,
+                                contentDescription = null,
+                                tint = if (hasHandPermission) SettingsPrimary else SettingsTertiary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.hand_tracking_permission_title),
+                                color = SettingsOnSurface,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+
+                        Surface(
+                            shape = CircleShape,
+                            color = if (hasHandPermission) {
+                                SettingsPrimaryContainer.copy(alpha = 0.18f)
+                            } else {
+                                SettingsTertiaryContainer.copy(alpha = 0.20f)
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                if (hasHandPermission) SettingsPrimary.copy(alpha = 0.55f) else SettingsTertiary.copy(alpha = 0.65f),
+                            ),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Icon(
+                                    imageVector = if (hasHandPermission) Icons.Rounded.CheckCircle else Icons.Rounded.WarningAmber,
+                                    contentDescription = null,
+                                    tint = if (hasHandPermission) SettingsPrimary else SettingsTertiary,
+                                    modifier = Modifier.size(13.dp),
+                                )
+                                Text(
+                                    text = if (hasHandPermission) "Granted" else "Required",
+                                    color = if (hasHandPermission) SettingsPrimary else SettingsTertiary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = stringResource(R.string.hand_tracking_permission_note),
+                        color = SettingsOnSurfaceVariant,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = SettingsSurfaceHigh,
+                            border = BorderStroke(1.dp, SettingsOutlineVariant.copy(alpha = 0.45f)),
+                        ) {
+                            Text(
+                                text = if (hasHandPermission) "HAND_TRACKING: Granted" else "HAND_TRACKING: Missing",
+                                color = if (hasHandPermission) SettingsPrimary else SettingsTertiary,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            )
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = SettingsSurfaceHigh,
+                            border = BorderStroke(1.dp, SettingsOutlineVariant.copy(alpha = 0.45f)),
+                        ) {
+                            Text(
+                                text = if (hasHeadPermission) {
+                                    "HEAD_TRACKING: Granted"
+                                } else {
+                                    "HEAD_TRACKING: Optional"
+                                },
+                                color = if (hasHeadPermission) SettingsPrimary else SettingsOnSurfaceVariant,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (!hasHandPermission || !hasHeadPermission) {
+                            Surface(
+                                shape = CircleShape,
+                                color = if (!hasHandPermission) SettingsPrimaryContainer else SettingsSurfaceHigh,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (!hasHandPermission) SettingsPrimary else SettingsPrimary.copy(alpha = 0.5f),
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable(onClick = onRequestHandTracking),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.PanTool,
+                                        contentDescription = null,
+                                        tint = if (!hasHandPermission) SettingsOnPrimaryContainer else SettingsPrimary,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Spacer(modifier = Modifier.size(6.dp))
+                                    Text(
+                                        text = if (!hasHandPermission) {
+                                            stringResource(R.string.grant_hand_tracking_action)
+                                        } else {
+                                            "Enable Head Billboarding"
+                                        },
+                                        color = if (!hasHandPermission) SettingsOnPrimaryContainer else SettingsOnSurface,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+                            }
+                        }
+
+                        Surface(
+                            shape = CircleShape,
+                            color = SettingsSurfaceHigh,
+                            border = BorderStroke(1.dp, SettingsOutlineVariant.copy(alpha = 0.6f)),
+                            modifier = Modifier
+                                .weight(if (!hasHandPermission || !hasHeadPermission) 0.75f else 1f)
+                                .clickable(onClick = onOpenAppSettings),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Settings,
+                                    contentDescription = null,
+                                    tint = SettingsOnSurfaceVariant,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.size(6.dp))
+                                Text(
+                                    text = stringResource(R.string.open_app_settings_action),
+                                    color = SettingsOnSurface,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Card 2: System Keyboard Setup
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()

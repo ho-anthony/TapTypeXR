@@ -18,6 +18,7 @@ import com.xrkeyboard.domain.prediction.TrieBigramEngine
 import com.xrkeyboard.xr.HandTrackingRepository
 import com.xrkeyboard.xr.HandTrackingStatus
 import com.xrkeyboard.xr.MockHandInputController
+import com.xrkeyboard.xr.SpatialOverlayFrame
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -54,6 +55,10 @@ data class KeyboardUiState(
     val dominantHand: HandSide = HandSide.RIGHT,
     val useMockHands: Boolean = true,
     val trackingStatus: HandTrackingStatus = HandTrackingStatus.Idle,
+    val leftHandTracked: Boolean = false,
+    val rightHandTracked: Boolean = false,
+    val hasHeadTracking: Boolean = false,
+    val hasHandPermission: Boolean = false,
 )
 
 /**
@@ -67,10 +72,9 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
     private val initialDominantHand = TapTypePreferences.getDominantHand(application)
 
     private val handTrackingRepository = HandTrackingRepository()
+
     @Volatile
-    private var gestureStateMachine = TapTypePreferences.pinchThresholdsForLevel(initialSensitivity).let { (s, r) ->
-        PinchGestureStateMachine(pinchStartDistanceM = s, pinchReleaseDistanceM = r)
-    }
+    private var gestureStateMachine = buildGestureStateMachine(initialSensitivity)
     private val predictionGeneration = AtomicLong(0L)
 
     @Volatile
@@ -83,6 +87,9 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
         scope = viewModelScope,
         onToggleFallbackQwerty = { toggleFallbackQwerty() },
     )
+
+    private val _spatialFrames = MutableStateFlow<SpatialOverlayFrame?>(null)
+    val spatialFrames: StateFlow<SpatialOverlayFrame?> = _spatialFrames.asStateFlow()
 
     private val _uiState = MutableStateFlow(
         KeyboardUiState(
@@ -107,8 +114,42 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
     }
 
     override fun onCleared() {
+        frameCollectionJob?.cancel()
         (predictionEngine as? AutoCloseable)?.close()
         super.onCleared()
+    }
+
+    /**
+     * Updates the cached `HAND_TRACKING` runtime permission state reported by the host Activity.
+     * If permission is revoked while live tracking is active, degrades cleanly back to mock mode.
+     */
+    fun updatePermissionState(hasHandPermission: Boolean) {
+        val current = _uiState.value
+        if (current.hasHandPermission == hasHandPermission && (hasHandPermission || current.useMockHands)) {
+            return
+        }
+        if (!hasHandPermission) {
+            _spatialFrames.value = null
+            gestureStateMachine.reset()
+            _uiState.update {
+                it.copy(
+                    hasHandPermission = false,
+                    useMockHands = true,
+                    hasHeadTracking = false,
+                    leftHandTracked = false,
+                    rightHandTracked = false,
+                    trackingStatus = HandTrackingStatus.Unavailable(
+                        "HAND_TRACKING permission required for live XR hand tracking",
+                    ),
+                    gestureUiState = gestureStateMachine.uiState,
+                )
+            }
+            if (frameCollectionJob?.isActive != true || !current.useMockHands) {
+                collectFramesFrom(mockController.frames)
+            }
+        } else {
+            _uiState.update { it.copy(hasHandPermission = true) }
+        }
     }
 
     /**
@@ -116,24 +157,51 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
      * If configuration succeeds, switches out of mock mode automatically; otherwise degrades
      * cleanly to mock mode while recording the unavailability reason in [KeyboardUiState.trackingStatus].
      */
-    fun startXrTracking(session: Session) {
+    fun startXrTracking(session: Session, forceRestart: Boolean = false) {
+        val current = _uiState.value
+        if (
+            !forceRestart &&
+            activeXrSession === session &&
+            !current.useMockHands &&
+            current.trackingStatus is HandTrackingStatus.Active &&
+            frameCollectionJob?.isActive == true
+        ) {
+            return
+        }
+
         activeXrSession = session
-        val connection = handTrackingRepository.startTracking(session)
+        _spatialFrames.value = null
+
+        val connection = handTrackingRepository.startTracking(
+            session = session,
+            context = getApplication(),
+            enableActivitySpaceTransforms = true,
+            onStreamError = { reason ->
+                onXrStreamError(reason)
+            },
+        )
         if (connection.status is HandTrackingStatus.Active) {
             gestureStateMachine.reset()
             _uiState.update {
                 it.copy(
                     useMockHands = false,
                     trackingStatus = connection.status,
+                    hasHeadTracking = connection.hasHeadTracking,
+                    hasHandPermission = true,
+                    leftHandTracked = false,
+                    rightHandTracked = false,
                     gestureUiState = gestureStateMachine.uiState,
                 )
             }
-            collectFramesFrom(connection.frames)
+            collectCombinedFramesFrom(connection.combinedFrames)
         } else {
             _uiState.update {
                 it.copy(
                     useMockHands = true,
                     trackingStatus = connection.status,
+                    hasHeadTracking = false,
+                    leftHandTracked = false,
+                    rightHandTracked = false,
                 )
             }
             collectFramesFrom(mockController.frames)
@@ -145,9 +213,13 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
      * can be created on the current device, keeping the app usable in Mock Simulator mode.
      */
     fun onXrUnavailable(reason: String) {
+        _spatialFrames.value = null
         _uiState.update {
             it.copy(
                 useMockHands = true,
+                hasHeadTracking = false,
+                leftHandTracked = false,
+                rightHandTracked = false,
                 trackingStatus = HandTrackingStatus.Unavailable(reason),
             )
         }
@@ -156,16 +228,35 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private fun onXrStreamError(reason: String) {
+        _spatialFrames.value = null
+        gestureStateMachine.reset()
+        _uiState.update {
+            it.copy(
+                useMockHands = true,
+                hasHeadTracking = false,
+                leftHandTracked = false,
+                rightHandTracked = false,
+                trackingStatus = HandTrackingStatus.Unavailable(reason),
+                gestureUiState = gestureStateMachine.uiState,
+            )
+        }
+        collectFramesFrom(mockController.frames)
+    }
+
     /**
      * Toggles between the live XR hand tracking stream (when an XR [Session] is available)
      * and the built-in [MockHandInputController].
      */
     fun setUseMockHands(useMock: Boolean) {
         if (useMock) {
+            _spatialFrames.value = null
             gestureStateMachine.reset()
             _uiState.update {
                 it.copy(
                     useMockHands = true,
+                    leftHandTracked = false,
+                    rightHandTracked = false,
                     gestureUiState = gestureStateMachine.uiState,
                     latestHandsFrame = mockController.frames.value,
                 )
@@ -176,7 +267,7 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
 
         val session = activeXrSession
         if (session != null) {
-            startXrTracking(session)
+            startXrTracking(session, forceRestart = true)
         } else {
             _uiState.update {
                 it.copy(
@@ -274,20 +365,59 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
         applyKeyAction(action = KeyAction.CharInput(char))
     }
 
+    /**
+     * Re-reads pinch sensitivity and dominant hand from [TapTypePreferences] so changes made
+     * in [com.xrkeyboard.SettingsActivity] take effect immediately on resume.
+     */
+    fun syncPreferences() {
+        val app = getApplication<Application>()
+        val storedSensitivity = TapTypePreferences.getPinchSensitivity(app)
+        val storedDominantHand = TapTypePreferences.getDominantHand(app)
+        val current = _uiState.value
+
+        val sensitivityChanged = storedSensitivity != current.pinchSensitivity
+        val dominanceChanged = storedDominantHand != current.dominantHand
+        if (!sensitivityChanged && !dominanceChanged) return
+
+        if (sensitivityChanged) {
+            gestureStateMachine = buildGestureStateMachine(storedSensitivity)
+        }
+        _uiState.update { state ->
+            val nextPrediction = if (dominanceChanged) {
+                mirrorFingerSlots(state.predictionState)
+            } else {
+                state.predictionState
+            }
+            state.copy(
+                pinchSensitivity = storedSensitivity,
+                dominantHand = storedDominantHand,
+                predictionState = nextPrediction,
+                gestureUiState = if (sensitivityChanged) gestureStateMachine.uiState else state.gestureUiState,
+            )
+        }
+    }
+
     fun setPinchSensitivity(level: Int) {
         val clamped = level.coerceIn(1, 5)
         TapTypePreferences.setPinchSensitivity(getApplication(), clamped)
-        val (startDist, releaseDist) = TapTypePreferences.pinchThresholdsForLevel(clamped)
-        gestureStateMachine = PinchGestureStateMachine(
-            pinchStartDistanceM = startDist,
-            pinchReleaseDistanceM = releaseDist,
-        )
+        gestureStateMachine = buildGestureStateMachine(clamped)
         _uiState.update {
             it.copy(
                 pinchSensitivity = clamped,
                 gestureUiState = gestureStateMachine.uiState,
             )
         }
+    }
+
+    private fun buildGestureStateMachine(sensitivity: Int): PinchGestureStateMachine {
+        val (pinchStart, pinchRelease) = TapTypePreferences.pinchThresholdsForLevel(sensitivity)
+        val (thumbStart, thumbRelease) = TapTypePreferences.thumbTapThresholdsForLevel(sensitivity)
+        return PinchGestureStateMachine(
+            pinchStartDistanceM = pinchStart,
+            pinchReleaseDistanceM = pinchRelease,
+            thumbTapStartDistanceM = thumbStart,
+            thumbTapReleaseDistanceM = thumbRelease,
+        )
     }
 
     fun setDominantHand(side: HandSide) {
@@ -328,11 +458,13 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
         val gen = predictionGeneration.incrementAndGet()
         viewModelScope.launch(Dispatchers.Default) {
             predictionEngine.resetSessionCache()
-            val nextPred = predictionEngine.predict(
-                prefix = "",
-                previousWord = null,
-                previousWord2 = null,
-                isSentenceStart = true,
+            val nextPred = applyDominantHand(
+                predictionEngine.predict(
+                    prefix = "",
+                    previousWord = null,
+                    previousWord2 = null,
+                    isSentenceStart = true,
+                ),
             )
             if (predictionGeneration.get() == gen) {
                 _uiState.update { it.copy(predictionState = nextPred) }
@@ -482,8 +614,20 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private fun collectCombinedFramesFrom(flow: Flow<Pair<BothHandsFrame, SpatialOverlayFrame>>) {
+        frameCollectionJob?.cancel()
+        frameCollectionJob = viewModelScope.launch {
+            flow.collect { (handsFrame, spatialFrame) ->
+                _spatialFrames.value = spatialFrame
+                onHandsFrame(handsFrame)
+            }
+        }
+    }
+
     private fun onHandsFrame(frame: BothHandsFrame) {
         val current = _uiState.value
+        val leftTracked = frame.left != null
+        val rightTracked = frame.right != null
         val action = gestureStateMachine.processFrame(
             frame = frame,
             fingerLetters = current.predictionState.fingerLetters,
@@ -494,12 +638,20 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
                 action = action,
                 latestFrame = frame,
                 gestureUi = gestureUi,
+                leftHandTracked = leftTracked,
+                rightHandTracked = rightTracked,
             )
-        } else {
+        } else if (
+            current.leftHandTracked != leftTracked ||
+            current.rightHandTracked != rightTracked ||
+            current.gestureUiState != gestureUi
+        ) {
             _uiState.update {
                 it.copy(
                     latestHandsFrame = frame,
                     gestureUiState = gestureUi,
+                    leftHandTracked = leftTracked,
+                    rightHandTracked = rightTracked,
                 )
             }
         }
@@ -509,6 +661,8 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
         action: KeyAction,
         latestFrame: BothHandsFrame? = null,
         gestureUi: GestureUiState? = null,
+        leftHandTracked: Boolean? = null,
+        rightHandTracked: Boolean? = null,
         closeFallbackQwerty: Boolean = false,
     ) {
         var committedWord: String? = null
@@ -610,6 +764,8 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
             updated.copy(
                 latestHandsFrame = latestFrame ?: updated.latestHandsFrame,
                 gestureUiState = gestureUi ?: updated.gestureUiState,
+                leftHandTracked = leftHandTracked ?: updated.leftHandTracked,
+                rightHandTracked = rightHandTracked ?: updated.rightHandTracked,
                 isFallbackQwertyOpen = if (closeFallbackQwerty) false else updated.isFallbackQwertyOpen,
             )
         }

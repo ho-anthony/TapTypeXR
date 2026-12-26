@@ -16,6 +16,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         val targetAbi = project.findProperty("targetAbi") as String?
         if (!targetAbi.isNullOrBlank()) {
@@ -90,6 +91,35 @@ dependencies {
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5:2.2.20")
     testImplementation("io.mockk:mockk:1.13.13")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    testImplementation("androidx.xr.runtime:runtime-testing:1.0.0") {
+        exclude(group = "org.robolectric")
+        exclude(group = "com.google.truth")
+        exclude(group = "org.mockito.kotlin")
+        exclude(group = "org.mockito")
+        exclude(group = "org.bouncycastle")
+        exclude(group = "com.google.guava")
+    }
+    testImplementation("androidx.xr.arcore:arcore-testing:1.0.0") {
+        exclude(group = "org.robolectric")
+        exclude(group = "com.google.truth")
+        exclude(group = "org.mockito.kotlin")
+        exclude(group = "org.mockito")
+        exclude(group = "org.bouncycastle")
+        exclude(group = "com.google.guava")
+    }
+    testImplementation("androidx.xr.scenecore:scenecore-testing:1.0.1") {
+        exclude(group = "org.robolectric")
+        exclude(group = "com.google.truth")
+        exclude(group = "org.mockito.kotlin")
+        exclude(group = "org.mockito")
+        exclude(group = "org.bouncycastle")
+        exclude(group = "com.google.guava")
+    }
+
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core-ktx:1.6.1")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }
 
 configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") || it.name.endsWith("UnitTestCompileClasspath") }.configureEach {

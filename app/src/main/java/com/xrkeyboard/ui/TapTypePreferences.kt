@@ -40,11 +40,20 @@ object TapTypePreferences {
             .apply()
     }
 
-    fun pinchThresholdsForLevel(level: Int): Pair<Float, Float> {
-        val clamped = level.coerceIn(1, 5)
-        val delta = (3 - clamped) * 0.002f
-        val startDist = (PinchGestureStateMachine.PINCH_START_DISTANCE_M + delta).coerceIn(0.014f, 0.026f)
-        return startDist to (startDist + 0.010f)
+    fun pinchThresholdsForLevel(level: Int): Pair<Float, Float> = when (level.coerceIn(1, 5)) {
+        1 -> 0.036f to 0.048f
+        2 -> 0.031f to 0.043f
+        3 -> PinchGestureStateMachine.PINCH_START_DISTANCE_M to PinchGestureStateMachine.PINCH_RELEASE_DISTANCE_M
+        4 -> 0.022f to 0.034f
+        else -> 0.018f to 0.030f
+    }
+
+    fun thumbTapThresholdsForLevel(level: Int): Pair<Float, Float> = when (level.coerceIn(1, 5)) {
+        1 -> 0.038f to 0.053f
+        2 -> 0.034f to 0.049f
+        3 -> PinchGestureStateMachine.THUMB_TAP_START_DISTANCE_M to PinchGestureStateMachine.THUMB_TAP_RELEASE_DISTANCE_M
+        4 -> 0.026f to 0.041f
+        else -> 0.022f to 0.037f
     }
 
     fun sensitivityLabel(level: Int): String = when (level.coerceIn(1, 5)) {

@@ -21,6 +21,7 @@ local.properties
 /.bash_history
 /.bash_logout
 /.bashrc
+/.emulator_console_auth_token
 /.gitconfig
 /.profile
 /nltk_data/
