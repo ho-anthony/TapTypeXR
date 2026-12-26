@@ -1,0 +1,27 @@
+# Build & Gradle
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+*.hprof
+/tmp/
+
+# Home-directory environment files/caches (when workspace root is $HOME)
+/.android/
+/.cache/
+/.config/
+/.gemini/
+/.kotlin/
+/.local/
+/.m2/
+/.ssh/
+/.bash_history
+/.bash_logout
+/.bashrc
+/.gitconfig
+/.profile
+/nltk_data/
+/upload/
