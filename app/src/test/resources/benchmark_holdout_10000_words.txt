@@ -1,0 +1,298 @@
+# Blind 10,000-Word Multi-Domain Holdout Corpus (Zero Tuning Allowed)
+# Sourced strictly from unseen public test splits: dialogsum(test), aeslc(test), bbc-news(test)
+
+# DOMAIN: CASUAL_CHAT
+Hi, can I help you? Could you fill up these forms, please? The reservation was for a double, for three nights.
+
+My wife and I are moving in next door. We're going to be neighbors. I'm happy to meet you. It seems everyone in town is so friendly. This is a small town, and we like to be neighborly. We know everyone who lives around here.
+
+My cell phone is out of service again. Fred, can you lend me some money? How much do you want? I bought a new computer online, so I have to pay the mortgage. I am so sorry to hear that. It's so nice of you.
+
+Now I see that after graduating from University your first job was. For a local paper in York called the York Herald. Actually, I started with them as an intern in the beginning. I was really keen on getting some experience in the journalistic world, and this seemed like a good first step. They seemed impressed, and offered me a position as a junior local news reporter. I ended up staying two years there actually.
+
+I'm coming to pick up my ticket. This is my reservation note. Please get a ticket booking form from there and fill it. How much is the ticket? Can I pay by card? Give me your card please.
+
+I'm a stranger here and lost my way. Can I get to the central department stall this way? Turn right, then take the second turning on your left. And do you know where the national bank is? Keep walking for two blocks and it's on the corner on the right.
+
+Personal Loans, how may I help? I'm going to be studying overseas next year and I'd like some info about suitable loans. To be honest, I'm not even sure if I can get a loan. We offer a Personal Loan for Studying Abroad for anyone who's studying overseas, regardless of the circumstances. Anyone is eligible to apply Would I have to get my parents to guarantor the loan? Our policy states that the loange could be the person studying abroad, for example, you, or your direct relative or spouse.
+
+I don't know how to adjust my life. Would you give me a piece of advice? You look a bit pale, don't you? Yes, I can't sleep well every night. You should get plenty of sleep. I drink a lot of wine.
+
+Judy, have you ever made out how much money shall we spend? The total amount is no less than 13, 000 RMB, according to our itinerary. I'll show you the list of our financial budget. First of all, it is nearly 4, 000 RMB that we should spend in transportation. Ah, the transportation fee always takes a great part in the budget. Then we must pay a large amount of money for the hotel.
+
+What would you say are your strengths? Based on your resume you seem to have a lot of work experience. I work well both individually and in groups. What would you say might be a weakness in your work? Well, maybe I can be a little nervous at first, and not confident in my work. But that's just in the beginning.
+
+Alright, we need to have a plan here. First of all, which bed do you want? Well, everybody wants the bottom bunk. Why don't we flip a coin for it? Do you have a coin? I flip it, you call it in the air.
+
+Excuse me, could you tell me where Peking University is on this map? Could you tell me how to get there? I ' m afraid I can ' t because I ' m a stranger here. Oh, thanks all the same. You can ask the policeman over there.
+
+I'd like to buy a new mobile phone please. Ok, would you like a phone with camera and MP3 player? And I'd like to be able to make video calls too.
+
+Good morning, this is Ann broadcasting from university radio and in the studio we have Robin, president of the Martha Bicycle Club with us. Robin, can you tell us what the mountain lake cycle tour is all about? Well, Ann, the tour today is not a race. People do it for fitness and fun andtry to better their time every year. How long will it take to cycle one way, Robin? About seven to nine hours for the average cyclists.
+
+Did you go to see Michael last night? Yes, He had just bought a new motorcycle. Did he let you ride it? Yes, I tried it and I quite liked it. But I still liked it. Would you like to buy a motorcycle yourself?
+
+Excuse me, can you do me a favor? Where's the busiest street of this city? I am a stranger here. You mean the seventy seventh? It's not far from here. Well, we are so tired today.
+
+Hey, Charlie, do you want to come to my house after school and play video games with me? I just got a cool new game. We will go pick up my dad at the airport at 6:00 but you can stay for 2 hours. I just have to finish my homework first. What's the game that you got? It's a game where you create your own character.
+
+You're going to set up your own law office, aren't you? After so many years of hard work, I'd rather I had an office of my own. If you need help, don't hesitate to ask me. I'll be very glad if you would help. I'd like to wish you every success in your new venture.
+
+Do you know where that memo about office procedures is? I want to give my secretary a copy. I haven't seen that for ages.
+
+How long does it take to get to downtown from here? What companies do we have in our neighborhood? Mitsubishi, HP, IBM and many other famous corporations. Does the 7th floor belong to our company too? Yes, our company has two floors, the 6th and 7th floor in this building. It ' s such a large firm.
+
+Tom, as the manager of a company selling green products, you are now quite a successful businessman. When did you know you wanted to have your own company? My family left Budapest in 1986 and settled in Canada where a lot of my friends' parents were highly successful businessmen. It seems so cool, so in high school, I started a web-designed company and learned a lot from that experience. How did you find the money for your present company then? We've raised 18 million dollars from about 50 people.
+
+How do you feel about teaching my friend how to read? How old is your friend and why doesn't he know how to read? He's 78 and he's a new emigrant from South America and he's never been to school. Does he even know how to speak English? But I thought that you could start with reading and then go from there. That was very thoughtful of you to volunteer me.
+
+Hi, I was wondering if I could get my test results from the other day. Yes, I would like to schedule an appointment for you to come in and talk with me. Is something wrong with me? No, sometimes the test results aren't clear and we need to do more to get a clearer picture. Can we talk about it now? I would if I knew anything for sure, but I want to take a second look.
+
+Would you like anything else, sir? May I have some water, please? Would you like your coffee with your dinner or later? And can you take my order for dessert later?
+
+Oh dear, my weight has gone up again. I am not surprised, you eat too much. And I suppose sitting at the desk all day at the office doesn't help. No, I wouldn't think so. I do wish I could lose weight. Well, why don't you go on a diet?
+
+York Hotel, can I help you? Yes, I'd like to book a room for 3 nights. When will you be arriving? We'll arrive the day after tomorrow. One double room until the twenty-third. How much will that be?
+
+Hey Sarah, are you all right? As a matter of fact, I am a bit upset. I just came out of a meeting and it didn't go very well. No one would listen to any of my suggestions. Instead, they just kept arguing with each other. Who was chairing the meeting?
+
+I'd like a beef-burger, a French fries and a milk shake, please. What flavor would you prefer, sir? We have strawberry, chocolate, vanilla and banana. Very well, I'll try the banana flavor.
+
+Have you completed the arrangements for the trip yet, Brian? I've made the reservations, but there are still some details to make sure. I'll have to get up in the middle of the night! You have to check in by 7:00 and I think there will probably be a long queue. First, the Managing Director is coming to the airport to meet you. We'll be able to talk on the way to the factory.
+
+I'm now trying to take a bath, but there are too many buttons, would tell me how to use them? I see, we have an explanation left on the table. If you follow the direction, it's quite simple. I read it, but I couldn't understand it. Would you come to my room and tell me how to use them? And also tell me how to use other switches.
+
+Tang, do you bring any paper or certificate with you? Here is a copy of the Tour Guide Certificate of mine. Are you still working in Youth International Travel Agency? Yes, but I am on holidays this week. How many foreign languages can you speak? I am bilingual, English and Russian.
+
+I just had a terrible experience. Did you have an accident? I was crossing the street just now and was almost hit by a car. Fortunately, I jumped back in time. I hope you got the number of the car, so you can report this man to the police. Before I realized what had happened, the car was gone.
+
+We are very regretful about the mistakes in goods. I am very sorry and we will be responsible for the mistake. We have no choice but to hold you responsible for the loss we sustained. The first problem is supposed to be solved after the investigation. About the second problem, I admit it's our fault, so we will exchange all merchandise that falls short of our sample. I hope there won't be such things no more.
+
+Thank you for organizing this great baby shower for me! I'Ve always been to baby showers but never actually had one held for me! Ok, let's start opening some presents! What a great little bib for the baby! This will definitely come in handy! Oh wow, you also got me a stroller!
+
+How is night life in Beijing? What do you suggest then? How about going to dance? There is a very good nightclub nearby. Oh, the dance hall looks very nice and the music is wonderful. I'm glad you like it.
+
+Can you tell me how to get started using these machines? Are you a new member here? Do you have any experience using weights? So I need some help. Well, first it is important to go through a good stretch. You must warm up properly so that you don't hurt yourself on the machines.
+
+I'm worried about my daughter. She can't decide about college. That's just a part of being a teenager. But she disagrees with me about everything. You should encourage her to make up her mind by herself. You shouldn't affect her decision.
+
+Did you see the way that Mirella came to work yesterday? Ever since she came back from that conference in Silicon Valley, she's been coming to work dressed in jeans and sweatshirts. It's like she's decided to make herself at home in her office. I don't know how long it'll take before the management talks to her about it. She was really influenced by the way they do things on the west coast. I guess the working atmosphere is a lot more relaxed and casual in California.
+
+Jane, let's go swimming at the Student Center. I'd like to, Tom, but I have a paper due on Friday, and I haven't even started it yet. I've got a test tomorrow, so I won't be able to stay very long. I need the exercise, but I just can't spare the time. Okay, how about dinner at the Grill? You have to eat something, and it's right by the library.
+
+I was wondering when we can work on this financial report. Today, I am busy all day long. Shall I see you on Friday morning? That's not good for me at all. It'll have to be another time. We must find some time to read report.
+
+I'm going to take a nap. You should unplug the phone. Do you want me to wake you in an hour? Just let me sleep until I wake up. I think I'll be awake by then. If not, your nose will wake you up.
+
+Have you applied for you visa to go to study in the united states yet? I handed in my application form two weeks ago and I'm going for an interview next week. I'Ve heard it's very difficult to get a visa to go to the united states. The application form are quite complicated. It took me a few hours to fill it out. The hardest thing was getting all the necessary documents.
+
+How about a cup of coffee? I will make it now. And can you tell me what meetings I have this week? I will bring the diary. Okay, this afternoon you have a meeting with your accountant at 5 pm. On Wednesday, you are going to London.
+
+Hello Martin, how are your preparations for the coming exams? I've worked hard for it recently. I think I'm ready for the coming exams. Excellent, so are you working at weekends now to get some pocket money? Yes, I'm very grateful to Mister Lamb, he really helped me with my problem. Mister Lam said that your problem was that you have no pocket money.
+
+Who stands out in your mind as a man or woman of sound character? If I think of famous people, I think of Abraham Lincoln. He's the US president, who walked five miles just to give a lady her change, isn't he? He also was famous for never giving up on his goals. He ran for office quite a few times before he was finally elected. And I also admire him for his courage in fighting for equal rights.
+
+You've been sitting around all night. Get out and dance with someone like that woman over there. She looks like the intellectual type. What kind of woman do you like? I want a woman who's affectionate and fulfills my every need, and that woman over there is just not the right type. Times are changing, and you're never going to find a woman who will shine your shoes and pick up after you all the time.
+
+Bill, how can you hear so happy today? I've read of my roommate. I made a move today. No, I don't think so. What does he look like? Well, he's thin and tall.
+
+Are you going anywhere for your vacation? Yes, we're making plans for a tour. Well, we will start out from Long Island this Friday. We've planned a four day drive to Salt Lake City, where we'll join my brother and his family on his fortieth birthday. Well, you've got to prepare a lot of food and enough sleeping bags then. Oh, we'll spend the nights in hotels and enjoy local food as we pass by.
+
+I can't see why you need to go out to enjoy yourself. Why can't you have a nice time, watching TV with me? And when you are at home, you're either reading a book or something, you never actually sit and enjoy a good program with me. I don't want to watch TV. Oh, it's not always boring. Well, I'm sorry, but it usually is.
+
+Would you like to go to the movies tonight? Well, I just saw a horror movie last night. It almost frightened me to death. Well, we could see something different like a detective film. I don't care for a detective film. It also makes me nervous.
+
+There's a car waiting for you just outside the door. Let me put your cases into the trunk and please get in the back. It's comfortable, but now I'm a little tired. We'll reach the Beijing hotel in another ten minutes. When we arrived there, you can go up and have a rest. The hotel has very good service, and it's considered as one of the best hotels here.
+
+We're having a department meeting at 10 o'clock, ok? I need to pick up some stationary-you know, a stapler, scissors, files, who should I see about that? She knows where all that stuff is kept. You might like a calendar for you desk. She can give you one of those too. I need to make a few photocopies.
+
+Can ' t you come in and have tea now, Peter? Not yet, I must water the garden first. Do you have to water it now? I ' m afraid I must. Last summer it was very dry, too. I had to water it every day.
+
+Hello, are you Muriel Douglas? Yes, and you must be James. It's nice to meet you at long last. Thanks for agreeing to meet with us about the new account. My associate, Susan Kim, should be here any minute. Would you like something to drink while we're waiting?
+
+This is Marry with Hans furniture store. I just wanted to let you to know that we had decided to offer the sales position to someone else. We considered you very carefully but the other candidate has more experience. But I'm fast learner and I'm willing to work overtime to learn the business. I must to ask you to reconsider your decision and give me a chance.
+
+What do you like to do in your spare time? Well, I spend a lot of time watching movies. I always watch a lot of movies, too. What kind of movies do you like? Actually, I watch whichever movie there is, be it a comedy, a sci-fi or a suspense movie. Art films are my favorite, but thrillers are cool, too.
+
+Good evening and welcome to this week's Business World, the program for and about business people. Steven Kayne, who has just taken over and established bicycle shop. Kayne, what made you want to run yourown store? Well, I always loved racing bikes and fixing them. When I was working full-time as a salesman for a big company, I seldom had time to enjoy my hobby. I knew then that as soon as I had enough money to get my own business going, I'll do it.
+
+You don't look too good. I just found out that my husband is cheating on me. He seems like such an honest guy. It seems that he's been seeing someone else for about two months. How did you find out? I asked for leave and was at home when the telephone rang.
+
+Oh, Steven, I made a big mistake. I really wish I hadn't done it. What on earth are you talking about? The teacher saw me and told me I failed. If I fail, he'll kill me. I have to do well.
+
+I've never used this place before. Can you give me some idea what I need to do? You just put quarters in the machines. How do I use the machines? These are the washing machines. Those big things over there are the dryers.
+
+That was the most magnificent meal I've had abroad. You'll have to let me reciprocate the next time you're in Beijing. Don't worry about it, Lin. You know, Americans appreciate China's rich culinary culture. Just excuse me for a second while I check the number here and figure out how much to give the waiter. Hmm, by the way, what do you do about tipping in China?
+
+Yes, would you mind telling me something about the house? Well, it has a nice living room, a large dining room and three comfortable bedrooms. Oh, it is quite modern. It has a fridge, an electric stove and a dishwasher. There are two washrooms in the house, which are convenient for you.
+
+what shall we do after the volleyball match? how about going to the Olympic souvenir store to have a look? I remember there is one in the gym. I was thinking of buying some gifts for my family. What did you have in mind? I haven't deceided yet, but I think the Olympic Mascots are a must.
+
+I've been hoping to run into you. Are you busy tomorrow morning? Yes, I am booked solid all morning. I was hoping to talk to you about the sales projections for next year. I'm having a little trouble figuring out how to use the spreadsheet you set up for me. It has a lot of complicated form I can explain them to you.
+
+Tom, I've got good news for you. Haven't you heard that your novel has won The Nobel Prize? It's like a dream come true. I never expected that I would win The Nobel Prize! You did a good job. I'm extremely proud of you.
+
+Thank you for showing me your offices, Mr. I can see why Washington bureaucrats enjoy their jobs. Why do you say that? The city is beautiful, the off . , the offices are modern and comfortable, and the work is so interesting. Many people work for the federal government their entire adult lives.
+
+Do you know where it is? I don't think I do. It's the 11th Avenue, Park Street. I know where it is.
+
+Your luggage is over 8 kilograms. You have to pay the excess luggage charge, please. Can you give me a fragile label? Attach the label to your luggage and put your bag here.
+
+Well, I'd better get back to work. I've got a ton of stuff on my desk! I'll see you after work, huh? I was hoping to catch a ride with you.
+
+Mary, do you often do your shopping online? I'm used to online shopping. You can buy anything you want and they will send it to your home or any place you want. You can get the same product at a much lower price. Last week, I tried to buy some clothes online, but I didn't know how to pay for them. You should open an account at the online bank first.
+
+Hi, may I get you anything to drink? May I get a glass of lemonade? Would you like an appetizer? May I get an order of barbeque wings? Sure, would you like anything else? That'll be fine for now, thank you.
+
+What makes you think you are able to do the job? My major is Automobile Designing and I have received my master's degree in science. I think I can do it well. What kind of work were you responsible for in the past employment? I am a student engineer who mainly took charge of understanding of the mechanical strength and corrosion resistance of various materials.
+
+We need to call an emergency meeting as soon as possible about this. Let me send a memo around. Schedule it for this afternoon, when Ken gets back. I don ' t think he ' s back today. I ' ll fill him in. We can ' t lose this order under any circumstances!
+
+Hong, I really need to call back to the UK but I can't afford to pay for the roaming charges. Well, why don't you use a local SIM card? Just go to the convenience store and ask for a SIM card. Then insert it into your phone. How much will that cost? Well it's 100 RMB for the SIM card then it will cost you about 10 RMB per minute to call the UK.
+
+Does it look like a good fit? Yes, it is very nice. How do you prefer to pay? Let me use my credit card. Now, if you'll just sign here. I hope you enjoy your purchase.
+
+My house was robbed last night and the thieves stole all my furniture. No wonder you look so upset. Have you called the police? But I have to wait.
+
+# DOMAIN: WORKPLACE_EMAILS
+We need to revise the Counterparty Matrix procedures. Counterparties with a North American financial master agreement should only map to North American financial products (including all weather and paper transactions). Therefore, please revise the counterparty matrix to reflect that those counterparties with a North American master map to GTC's for European derivative transactions. Please call me or Tana if you have any questions.
+
+Paul Peters Select Energy, Inc. Attached for your review is a draft of a Master Firm Purchase/Sale Agreement between Enron North America Corp. Upon your review please contact me with your questions and or comments regarding the draft. Valerie Mooney in your credit department is working with ENA credit concerning credit terms.
+
+Andy - Per our conversation, can you please provide me with an Index quote for the following volume requirements. It's on Michcon, 1 year starting July.
+
+Thank you for allowing me to explain the UBS relocation policy. I have included a repayment agreement that must be printed out, signed and faxed back to 203-205-3934 at your earliest convenience. I look forward to working with you in the future.
+
+Skilling: I just wanted to thank you and express my appreciation for the $1000 given to flood victims of Tropical Storm Allison. It is unsolicited actions such as this that set Enron apart and make it the leading company in the Houston community.
+
+Hi there, I suggest a brief status call tomorrow at 100 central to assess where we are and what we need to finish. How does this time work for everyone?
+
+Dear Ken, I apologize for bothering you with this kind of a nuisance, however I hope you can help my friend. I called you a year ago about problems dealing with the Houston Pipeline group. I am appealing to you again. I was contacted to provide nitrogen gas for a pipeline pigging project last year on a 20" line that goes south from Corpus Christi. Rusty Bellflower told me I was going to provide the nitrogen and then after my group was mobilized on short notice over a weekend, they cancelled - did not even call us, just never called back. I spent a week on the project and my subcontractor was out his mobilization cost, and after more than a year, they finally paid a part of our cost.
+
+Andrew, Attached is a draft of the Master Firm/Purchase between EES and ECS and its accompany Transaction Agreement. I think it does make sense to have a separate agreement to encompass the overall annual true between the power and gas sides. Need to discuss this with EES' attorney. I will contact Bo and see who is the lead attorney on this deal. Please review the attached documents and let me know before you send this to EES. As you will see I have a few question noted on the TA.
+
+I've run across what seems to be a glitch in Deal Blotter; although it may be caused by the default settings in a specific trader's blotter. A few times over the last several weeks, our traders at the Short Term Southwest desk have entered off peak deals by choosing the "off" selection under the "Hours" heading. But the mask doesn't change to include Sundays and Holidays, and the traders then enter another deal to compensate for this. What we've found then is that the original deal did in fact include a strip for Sundays and Holidays, round-the-clock hours. My question is - when you enter an off-peak deal in Deal Blotter, does it automatically read that as Mon. off-peak hours AND Sundays and Holidays round-the-clock?
+
+Ed: Here is a comparison of our form to Clement's. We need to use our form as it ties more closely into the swap agreements that we use. Legal will dela with Clement if this is a problem but I suspect that it won't be. His form, I suspect, is more suited for credit agreements and the like. I am alos attaching our form which we distributed today for both the Enron Guaranty and the Counterparty Guaranty.
+
+find attached corrected port summary. The reason why lines 23,24 and 32-34 are blank is if necessary we can fill in unexpected occurrence in this lines. Hansen Master E-mail: Teleph: Inmarsat tel.no.
+
+Just a reminder that the mid-year 2001 Consolidated Feedback will be purged from the PEP system on September 15. Should you have any questions or concerns, please contact my assistant, Shirley Cox at 51721.
+
+Based on today's closing NYMEX prices there is $1.9 MM of price difference between EcoElectrica's 2002 Winter Cargo Commodity Charge plus Commodity Surcharge and the delivered cost of 83,000 CBM of LNG. Let's stay in touch about the possibilty of landing a spot cargo into Puerto Rico in January. As we discussed, how we play this with Cabot is a big issue. There could be an additional $4.7 MM of value that could be captured by Eco if Cabot were unable to release its right to not deliver a Winter Cargo. Also, let's continue to think about how we make the logistics work and how we can get Cabot's cooperation if needed. Also, note that Eco may need 2 cargoes of this size to make it until the Early Spring Cargo.
+
+Here are some more questions. These guys are only bidding on Lincoln, so all of these should be just Lincoln questions. Thanks again for your help with these.
+
+I was going to attempt to compose some type of farewell poem for Rod for Tuesday. What I need from you is any things in particular about Rod that you associate with him based on your dealings with him, preferably things that are funny. If you can think of any, please e-mail them to me.
+
+FILENET SYSTEM OUTAGE AUGUST 17 - 19, 2001 The FileNET System is scheduled to be down for maintenance to start the upgrade process to IMS 3.5. This upgrade will be done in several stages, the first stage being the Oracle database. For this upgrade all batches scanned or imported into queues must be cleared from the FileNET System by Friday, August 17th at noon. All users will not be able to access the System after close of business on Friday, and we anticipate users having full access on Monday morning August 20th.
+
+I have 2 storage questions for now. Cove Point LNG - it's my understanding that this is a LNG peaking facility. Did you have a withdrawal schedule or were you going to use this as peaking gas? TCO contract 63304 - has capacity of 7 BCF, and I think your current storage balance is about 5 BCF. What is your withdrawal schedule for Jan??
+
+Tana, I was thinking of you today because I just got my issue of Texas Monthly and both of your Houston employers were subjects of stories. I really appreciate your putting me up for the weekend. I would very gladly return the favor if I can. Do you want to come here this summer to see the Vatican exhibit? The tickets are free, you just need to reserve them. When I find it again I can send it to you.
+
+Jim, I am so glad that the 2001 law conference went so well -- we have received many favorable comments from the attendees. Today we had a post-conference meeting with the group that worked on the conference, and we went over what worked well and what didn't.
+
+Kathy, You helped me on this before. Plaintiffs are now pressing for a deposition on December 5 of a Rule 30(b)(6) corporate representative of TW in this matter in Houston at Susman, Godfrey's office. You have already sent to me a list of contracts that might be relevant. Bill Rapp got a telefax just recently on this from a Wes Hahn, who is apparently acting as a consultant/expert in this case for defendants. Hahn has suggested that he appear as TW's corporate rep in this matter. Let's talk tomorrow about how many contracts we have, how long they might take to review for privileges, etc., who would be the right corporate representative for TW, and so forth.
+
+I do not know if you guys are checking email or voice mail. In any event, please check your voice mail for a message from me regarding the storage.
+
+Things may come in a little differently because of Profile Manager (my direct input into the EOL System). I will now only see amendments to counterparties that have already been approved, thru Profile Manager, they will not be coming in thru the spreadsheets any more. So, on amendments that affect power, I am going to have to send you an email about the change. For the above counterparty, we originally had them open for power sales only. Now, Credit is coming back thru wanting to open them up for the bid and the offer. Do you want to change the earlier approval from power sales only, or open them up all the way?
+
+Tanya: Enron Corp, (global finance) has a FASB 125 structured deal executed in Dec., 2000 which requires amendment for tax purposes. A new total return equity swap on EOG stock will need to be executed between ENA and Rabo. ENA must be the swap counterparty ("normal course of business") for the legal opinion which must be issued for the structure. I would like to send Rabo our ISDA format so as to avoid any surprises; time is short. I assume we do not want a CSA but will require an Enron Corp. Do we want cross default and Credit Event Upon Merger to apply to the parties?
+
+Enron Principal Investments (EPI), which was formed in the 2nd quarter, has completed its integration and the development of its new strategy. This group will be responsible for identifying, closing, managing and exiting all non-E&P equity investments for Enron worldwide. Kevin Garland will lead EPI, which includes Barbara Paige, Andrew Marsden, Kevin Kuykendall, Steven Sheldon, Michele Nezi Marvin and Mark Gandy. Additionally, Dick Lydecker and the Special Asset Group will continue to report to Kevin. EPI will pursue investments related to Enron's core businesses, where Enron has a unique insight into the market, company or technology. Initially, this will be geographically focused in North America and Europe.
+
+I am coming in this weekend to box up for the big move........ Please go through the large black file cabinet and the beige and purge, anything you don't want. There will be dumpsters along the floor tomorrow afternoon. I have your move packets and I will issue them later next week. There is a 6 Box MAXIMUM...... If you have more than that, the movers will only move 6 boxes.
+
+Also, it was discussed on how this affects DDVC and other penalties that are billed from a Gas Logistics perspective. Frank is needing to respond to MidAmerican on how NNG actualizes daily volume at their untelemetered (chart/index) end user points. Frank wants all parties within ETS to be aware of some to the issue involved in this process. Lynn & Raetta, could you schedule some time to discuss. I would like to bring you up to speed on the previous conversations and calls that I have had with Marketing, MidAmerican and GMS on this subject. I will be out of the office on Wed and Fri.
+
+Lay, These are difficult times for Enron. I know that you, members of your Management Team and the Board of Directors are working diligently to turn the tide that has resulted in the significant deterioration of our stock price. Many of us do not have the opportunity to receive the numbers of options that senior management has, and that is expected. But, this so sudden drop in stock price has placed many if not all current options underwater. A decision by the Board of Directors, in favor of this type of supportive action would go a long way for your employees morale and commitment to the company.
+
+The FAA has already implemented strengthened security measures for U.S. airports and air carriers to ensure air transportation is safe, secure, and ready to meet the needs of the traveling public. We encourage all employees to return to their regular travel schedules. We have no reason to believe that international travel is inherently unsafe at this time, although we strongly recommend -- in conjunction with the U.S. Department of State -- that all travel to Afghanistan, Yemen, Pakistan, Indonesia, Iran, Iraq, Sudan, Somalia, Tajikistan, Turkmenistan, Georgia, and the Kyrgyz Republic be canceled. In addition, we recommend that planned travel to Egypt, Israel, Gaza/West Bank, Jordan, Lebanon, Saudi Arabia, Syria, and Algeria be very carefully considered.
+
+Well, we met and had dinner last night. NOTHING of importance was discussed during our entire meal and it was only when I brought things up as we were leaving that any actual talking occurred. in those three years (even though, by his own admission, he has dated a lot) - Can you say issues? murder a family member, etc.) I would really like to leave things on a good note...He agreed. A lightened load (I got everything of my chest that I wanted to and needed to) 2. My dignity (I handled it just as I'd hoped...with composure and wit) 3.
+
+It's clear the Ebay made the error in this matter. They are not being forthcoming about it however. I'am continuing to communicate with them but they are being less that honest. I am not going to pay what I did not bid. Since Ebay is the culprit here we are caught in the middle I'd refrain from leaving any negative at my site, until this matter can be resolved, since I would have to respond in kind.
+
+Section 6.2 is clear in that the account balance shall be determined as of the last day of the month preceding the date on which the Committee receives the written request of the Participant. A PSA account balance is reflected in shares of stock since the form of distribution is shares of stock. Additionally, any portion of a PSA balance attributable to deferral of restricted stock is administered under Sections 3.5 and 3.6 and Exhibit A of the Plan. This section is applicable now as we are accelerating the distribution of PSA balances created with deferrals of restricted stock. Therefore the distribution you will receive in shares is correct and we do not agree with your interpretation of the plan.
+
+Attached are copies of the letters sent to Enron by The Central Pacific Group. This is one of the small Appalachian producers supplying Enron on Dominion and other pipes. I'm wondering if we can use one of these letters as a valid termination of the gas purchase contract and what would the effective date of that termination be? Let me know or just give me a call. Also, I'm trying to estimate the number of hours required to work on the Dominion producers. I'll like to chat with you about that as well.
+
+eSource Presents Lexis-Nexis Training Basic Lexis-Nexis Basic is geared to the novice or prospective user. You will learn the basics of getting around Nexis.com. We will talk about news and company information available on Lexis-Nexis. To reserve a seat, please call Stephanie E. * Please bring your Lexis-Nexis login ID and password. If you don't have one, a guest ID will be provided.
+
+Suzanne: We are going to try and schedule some more lunch meetings before I go on leave. I would like to do one in early May, one in late May and one in JUne. Could you please check the availability of the conference room on 30 that we used last time and let me know what dates are open?
+
+PG&E GTN will be performing unscheduled maintenance at unit 7C to replace the main lube/oil pump. Off-line deliveries upstream of Station 7 and receipts downstream of Station 7 will not be affected. PG&E GTN anticipates to be back to normal stated capacity beginning with gas day Saturday, November 3, 2001.
+
+Ken, Attached is the revised agency agreement. I accepted all you changes you forwarded earlier and added an indemnity section. Please review and let me know if you want to discuss.
+
+I'm attaching an article that I just received about the CPUC's and Indicated Shippers' protests of the recent ENA deal on El Paso. I have a call in to Drew Fossum to talk about formulating a formal response, and I will keep you in that loop in case you get any inquiries.
+
+During our United Way 2000 Campaign that was held last fall, you were kind enough to pledge a contribution to the United Way. Our records indicate that your preference was to pay by check. If you have already paid your contribution, thank you! If you have not, we wanted to provide you with the information that you need in order to send in your contribution. All checks should be made out to the United Way of the Texas Gulf Coast. They can be sent interoffice mail in a confidential envelope to the attention of Zulie Flores, EB 1612.
+
+Mark, Attached is a draft of the Owner's Engineer Agreement for the Gulf Power transmission facilities. Note that I need some input on the following: 1. Description of Services - Exhibit "A" 2.
+
+My vague memory is that only financial institutions could enter into derivatives in the PRC and even then there was invariably a sovereign immunity risk. Do you remember this and can you refresh my recollection?
+
+George, I didn't hear back from you, but I think I found the correct zip code - hopefully it's 77036. I'm sending yours and Paco's tickets via courier, so you should received them by +/- 2:00p today.
+
+Expect Patti to contact you about setting aside 15 minutes each Monday to meet in my office as a team to quickly prioritize tasks for the week regarding the commercialization of our services. While we will certainly draw upon the knowledge of others within Operations, we will consider this to be the core resource team. We want to continue to build momentum for this effort. Knowing that we are all stretched in managing the day-to-day business, this quick focus each week on the key tasks will keep all of us informed and in alignment.
+
+Version 2.0 of the ClickAtHome Portal is now available! Log into now, from work or home! Access the PEP System through the portal! Choose your reviewers and fill out your evaluations in the comfort and privacy of your home! Outlook Web Access and eHRonline will be available SOON! The ClickAtHome portal is fully customizable for you!
+
+I apologize for the delay in finding the source of the problem, and as it turns out it was just a matter of someone putting the wrong price in the sheet they sent you. Very frustrating, I know, but I've attached the correct sheet nonetheless. Please call or e-mail with questions, and I'm sure I'll hear from you soon!
+
+# DOMAIN: GENERAL_PROSE
+warning over tsunami aid website net users are being told to avoid a scam website that claims to collect cash on behalf of tsunami victims. the site looks plausible because it uses an old version of the official disasters emergency committee webpage. however dec has no connection with the fake site and says it has contacted the police about it. the site is just the latest in a long list of scams that try to cash in on the goodwill generated by the tsunami disaster. the link to the website is contained in a spam e-mail that is currently circulating. the message s subject line reads urgent tsunami earthquake appeal and its text bears all the poor grammar and bad spelling that characterises many other phishing attempts.
+
+britons fed up with net service a survey conducted by pc pro magazine has revealed that many britons are unhappy with their internet service. they are fed up with slow speeds high prices and the level of customer service they receive. 17% of readers have switched suppliers and a further 16% are considering changing in the near future. it is particularly bad news for bt the uk s biggest internet supplier with almost three times as many people trying to leave as joining. a third of the 2 000 broadband users interviewed were fed up with their current providers but this could be just the tip of the iceberg thinks tim danton editor of pc pro magazine. every month the prices drop and more and more people are trying to switch he said.
+
+moya emotional after davis cup win carlos moya described spain s davis cup victory as the highlight of his career after he beat andy roddick to end the usa s challenge in seville. i have woken up so many nights dreaming of this day said moya. all my energy has been focused on today. what i have lived today i do not think i will live again. spain s only other davis cup title came two years ago in valencia when they beat australia. and moya nicknamed charly admitted: the davis cup is my dream and i was a bit nervous at the outset.
+
+mobile tv tipped as one to watch scandinavians and koreans two of the most adventurous groups of mobile users are betting on mobile tv. anders igels chief executive of nordic operator teliasonera tipped it as the next big thing in mobile in a speech at the 3gsm world congress a mobile trade fair in cannes this week. nokia the finnish handset maker is planning a party in singapore this spring to launch its tv to mobile activities in the region. consultancy strategy analytics of boston estimates that mobile broadcast networks will have acquired around 51 million users worldwide by 2009 producing around $6.6bn (£3.5bn) in revenue. sk telecom of south korea which is launching a tv to mobile service (via satellite) in may plans to charge a flat fee of $12 a month for its 12 channels of video and 12 channels of audio. it will be able to offer an additional two pay tv channels using conditional access technology.
+
+salary scandal in cameroon cameroon says widespread corruption in its finance ministry has cost it 1bn cfa francs ($2m; £1m) a month. about 500 officials are accused of either awarding themselves extra money or claiming salaries for non-existent workers. prime minister ephraim inoni who vowed to tackle corruption when he came to office last year said those found guilty would face tough punishments. the prime minister s office said the alleged fraud was uncovered during an investigation into the payroll at the ministry. in certain cases staff are said to have lied about their rank and delayed their retirement in order to boost their earnings. the prime minister s office said auditors had found irregularities in the career structure of certain civil servants .
+
+wine comedy up for six film gongs sideways a wine-tasting comedy starring paul giamatti is up for six independent spirit awards the art-house version of the oscars. the awards are held on 26 february the day before the oscars. spanish drama maria full of grace about a colombian woman who becomes a drug courier got five nominations. controversial biopic kinsey starring liam neeson as sex researcher alfred kinsey was one of four films to get four nominations. the awards now in their 20th year honour quirky low-budget films all of which must have a degree of independent financing. sideways is written and directed by alexander payne who directed the 2002 hit about schmidt winning jack nicholson his 12th academy award nomination.
+
+jol joy at professional cup win tottenham manager martin jol acclaimed his players for their patience in their 3-0 fa cup fifth-round victory over a determined nottingham forest side. we had the initiative but it wasn t easy. it was a professional sort of performance the dutchman said. forest played with a lot of players behind the ball in the first half but at 2-0 they were dead and buried. looking ahead to the quarter-final jol said: newcastle have got a very good side and they are always difficult. however he added that his side who are four places above the magpies in the premiership were not afraid of anyone .
+
+shares rise on new man utd offer shares in manchester united closed up 4.75% on monday following a new offer from us tycoon malcolm glazer. the board of the football club is expected to meet early this week to discuss the latest proposal which values the club at £800m ($1.5bn). manchester united revealed on sunday that it had received a detailed proposal from mr glazer which looks set to receive more serious scrutiny. the club has previously rejected mr glazer s approaches out of hand. but a senior source at the club told the bbc: this time it s different. supporters group shareholders united however urged the club to reject the new deal.
+
+blair looks to election campaign tony blair s big speech will be looked back on as the performance that kicked off the election campaign. that poll may still be about 16 weeks away but there can be little doubt left that the campaign is now in full swing. the prime minister used his speech to a selected audience in the south east to set out his broad brush election manifesto. there was a detailed account of the government s past record with a major emphasis on the economy and public services. there was an attempt to draw the line under the gossip surrounding his rift with chancellor gordon brown. and there was an insistence on the importance of the party continuing to operate as unremittingly new labour - although that may continue to irritate his chancellor.
+
+bmw drives record sales in asia bmw has forecast sales growth of at least 10% in asia this year after registering record sales there in 2004. the luxury carmaker saw strong sales of its three marques - bmw mini and rolls-royce - in asia last year after the launch of three new models. the company which is vying with mercedes-benz for the title of leading premium carmaker is confident about its prospects for the region in 2005. it is launching a revamped version of its 3-series saloon class next month. there was also a significant increase in sales of rolls-royces on the continent. bmw sold more than 100 of the iconic models compared with just ten the previous year.
+
+radcliffe will compete in london paula radcliffe will compete in the flora london marathon this year after deciding her schedule for 2005. the 31-year-old won the race in 2002 on her marathon debut defended her title 12 months later and will now seek a third title in the 17 april race. it doesn t get any better than this for the 25th anniversary said race director david bedford. after announcing the greatest men s field ever we now have the greatest women s distance runner ever. three years ago radcliffe smashed the women s world record in two hours 18 minutes 15 seconds. radcliffe s career took a setback when she failed to complete the olympic marathon and later dropped out of the athens 10 000m last august.
+
+blair dismisses quit claim report tony blair has dismissed reports he told gordon brown he would quit before the next general election. you don t do deals over jobs like this the prime minister told bbc one s breakfast with frost programme. according to a new book brown s britain mr blair went back on a pledge to make way for mr brown after cabinet allies intervened in june 2004. mr blair said the claims were reheated from six months ago and that he was concentrating on running the country. mr blair said: i ve dealt with this six months ago. i said then you don t do deals over jobs like this - you don t.
+
+spike lee backs student directors film-maker spike lee says black representation is stronger than ever in cinema and tv but the true power in entertainment lies behind the camera. the she hate me director urged students at his old atlanta university morehouse college to seek gatekeeper positions behind the scenes. lee told them to work up the corporate ladder because everybody can t be an actor everybody can t make a record . he spoke as part of a discussion panel then led a retrospective of his films. returning to his old university which educates only african american students lee discussed the challenges facing black people in the entertainment industry. but when it comes time to do a movie he has to go to one of those gatekeepers lee said.
+
+iranian misses israel match iranian striker vahid hashemian will not travel to israel for bayern munich s champions league match against maccabi tel aviv on wednesday. the german club said the player had pulled out because of a back injury. iran refuses to recognise israel s right to exist and does not allow its citizens to travel to the country. a bayern spokesman said on monday that the decision not to take hashemian to israel had been motivated only by his physical condition. he s got back pain and he couldn t train the spokesman said. it would have made no sense for him to go.
+
+fox attacks blair s tory lies tony blair lied when he took the uk to war so has no qualms about lying in the election campaign say the tories. tory co-chairman liam fox was speaking after mr blair told labour members the tories offered a hard right agenda . dr fox told bbc radio: if you are willing to lie about the reasons for going to war i guess you are going to lie about anything at all. he would not discuss reports the party repaid £500 000 to lord ashcroft after he predicted an election defeat. the prime minister ratcheted up labour s pre-election campaigning at the weekend with a helicopter tour of the country and his speech at the party s spring conference. he insisted he did not know the poll date but it is widely expected to be 5 may.
+
+hantuchova in dubai last eight daniela hantuchova moved into the quarter-finals of the dubai open after beating elene likhotseva of russia 7-5 6-4 and now faces serena williams. australian open champion williams survived an early scare to beat russia s elena bovina 1-6 6-1 6-4. world number one lindsay davenport and anastasia myskina also progressed. davenport defeated china s jie zheng 6-2 7-5 while french open champion myskina sailed through after her opponent marion bartoli retired hurt. american davenport will now face fellow former wimbledon champion conchita martinez of spain who ousted seventh-seeded nathalie dechy of france 6-1 6-2. the other quarter final pits wild card sania mirza of india against jelena jankovic of serbia and montenegro who both won on tuesday.
+
+last chance warning for voters people in england scotland and wales must have registered by 1700 gmt to be able to vote in the general election if it is held as expected on 5 may. those who filled in forms last autumn should already be on the register - but those who have moved house or were on holiday may have been left off. there will also be elections for local councils and mayors in parts of england on 5 may. the deadline for voters to register in northern ireland expired on thursday. completed registration forms can be handed into local authorities throughout the day on friday and some will accept them by fax. as well as for english county councils polls for unitary authorities at bristol isle of wight and stockton-on-tees and mayors at doncaster hartlepool north tyneside and stoke-on-trent are also scheduled for 5 may.
+
+hi-tech posters guide commuters interactive posters are helping londoners get around the city during the festive season. when interrogated with a mobile phone the posters pass on a number that people can call to get information about the safest route home. sited at busy underground stations the posters are fitted with an infra-red port that can beam information directly to a handset. the posters are part of transport for london s safe travel at night campaign. the campaign is intended to help londoners especially women avoid trouble on the way home. in particular it aims to cut the number of sexual assaults by drivers of unlicensed minicabs.
+
+pete doherty misses bail deadline singer pete doherty will have to spend the weekend in jail because he could not come up with £150 000 bond money for his bail on time. the former libertines singer had been granted bail with curfew restrictions at highbury corner magistrates court on charges of robbery and blackmail. but his lawyer said the money could not be raised on time. mr doherty 25 was arrested following an alleged incident in a london hotel on wednesday evening. musician alan wass 23 also of north london appeared in court accused of the same offences. magistrates imposed a range of bail conditions on mr doherty including a curfew between 2200 and 0700 except when he attends a drug rehabilitation centre.
+
+kenyon denies robben barca return chelsea chief executive peter kenyon has played down reports that arjen robben will return for the champions league match against barcelona. he s been responding well to treatment and started running on friday but we ll have to wait and see he told bbc five live s sportsweek. we re looking to getting him back as soon as possible but he ll be back when it s right for him and for us. there s no plans at the moment around the barcelona game. his comments contradict those of chiropractor jean pierre meersseman who treated the dutchman after he fractured his foot at the start of february. robben had been expected to be out for six weeks but meersseman hinted that the winger could be fit for the vital stamford bridge game on 8 march.
+
+lib dems to target stamp duty the liberal democrats are promising to raise the stamp duty threshold if they win the general election in a bid to court first-time house buyers. he said first-time buyers were being squeezed out of the housing market. the labour party said the liberal democrats needed to explain how they would pay for the plan. the plan forms part of a wider lib dems policy to encourage first time buyers and those on lower incomes into the market. under the proposals the average saving for a new buyer would be more than £1 000 according to mr cable. first time buyers are being squeezed out of the housing market not only by higher house prices but also by being swept into the stamp duty net he said.
+
+douglas set for indian adventure actor michael douglas is to co-produce and star in an adventure film about a diamond robbery set in india. the new picture is expected to be similar to douglas s action films of the 1980s romancing the stone and the jewel of the nile. another hollywood star is being lined up to co-star while the rest of the cast will be indian. aishwarya rai star of bride and prejudice is the preferred choice of the indian studio involved in the film. on a visit to india the 60-year-old actor said he hoped to start shooting racing the monsoon next year. douglas added that it had been inspired by a wall street journal article about india s angadias who courier money and diamonds around india.
+
+sir paul rocks super bowl crowds sir paul mccartney wowed fans with a live mini-concert at american football s super bowl - and avoided any janet jackson-style controversies. the 62-year-old sang hey jude and other beatles songs in a 12-minute set at half-time during the game in florida. last year jackson exposed a breast during a dance routine causing outrage among millions of tv viewers and landing the cbs tv network a fine. sir paul however did nothing more racy than remove his jacket as he sang. organisers were widely considered to be playing it safe this year by booking 62-year-old sir paul for his second super bowl show. three years ago he was invited to perform at the first super bowl after the september 11 attacks and performed his specially-written song freedom.
+
+god cut from dark materials film the director and screenwriter of the film adaptation of philip pullman s his dark materials is to remove references to god and the church in the movie. chris weitz director of about a boy said the changes were being made after film studio new line expressed concern. the books tell of a battle against the church and a fight to overthrow god. they have expressed worry about the possibility of perceived anti-religiosity weitz told a his dark materials fans website. pullman s trilogy has been attacked by some christian teachers and by the catholic press as blasphemy. weitz who admitted he would not be many people s first choice to direct the films said he regarded the film adaptation as the most important work of my life .
+
+veteran comic cyril fletcher dies veteran comedian and broadcaster cyril fletcher has died aged 91 at his home in guernsey. fletcher will be remembered for his odd odes and amusing misprints on tv show that s life in the 1970s and 80s as well as a long variety career. he was also a regular on does the team think a comic version of radio information show the brains trust. that s life host esther rantzen said he was so lovely and a delight to work with. the thing about cyril was that he was to use a slightly old-fashioned phrase an english gentleman she said. he was courteous and understated and he adored gardens particularly creating them for his beautiful wife.
+
+brainwave cap controls computer a team of us researchers has shown that controlling devices with the brain is a step closer. four people two of them partly paralysed wheelchair users successfully moved a computer cursor while wearing a cap with 64 electrodes. previous research has shown that monkeys can control a computer with electrodes implanted into their brain. the new york team reported their findings in the proceedings of the national academy of sciences. the results show that people can learn to use scalp-recorded electroencephalogram rhythms to control rapid and accurate movement of a cursor in two directions said jonathan wolpaw and dennis mcfarlane. the research team from new york state department of health and state university of new york in albany said the research was another step towards people controlling wheelchairs or other electronic devices by thought.
+
