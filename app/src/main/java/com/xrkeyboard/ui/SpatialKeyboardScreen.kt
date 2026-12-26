@@ -1,5 +1,9 @@
 package com.xrkeyboard.ui
 
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -74,6 +78,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -288,7 +293,7 @@ private fun SpatialSubspaceKeyboardLayout(
                 verticalArrangement = SpatialArrangement.spacedBy(14.dp),
             ) {
                 // 1. Floating Spatial Text-Editor Window
-                val editorHeight = if (isSettingsOpen) 292.dp else 208.dp
+                val editorHeight = if (isSettingsOpen) 360.dp else 208.dp
                 SpatialPanel(
                     modifier = SubspaceModifier.width(860.dp).height(editorHeight),
                     shape = SpatialRoundedCornerShape(CornerSize(28.dp)),
@@ -794,6 +799,12 @@ private fun SettingsDrawerStrip(
     onSetDominantHand: (HandSide) -> Unit,
     onResetMockPose: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+    val isImeEnabled = runCatching {
+        imm?.enabledInputMethodList?.any { it.packageName == context.packageName } == true
+    }.getOrDefault(false)
+
     val sensitivityLabel = when (pinchSensitivity) {
         1 -> "Light"
         2 -> "Sensitive"
@@ -809,45 +820,47 @@ private fun SettingsDrawerStrip(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // Row 1: Pinch Sensitivity
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = "Pinch sensitivity",
+                color = SpatialOnSurfaceVariant,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+            )
+            Slider(
+                value = pinchSensitivity.toFloat(),
+                onValueChange = { onSetPinchSensitivity(it.roundToInt()) },
+                valueRange = 1f..5f,
+                steps = 3,
+                colors = SliderDefaults.colors(
+                    thumbColor = SpatialPrimaryContainer,
+                    activeTrackColor = SpatialPrimaryContainer,
+                    inactiveTrackColor = SpatialOutlineVariant,
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = 180.dp),
+            )
+            Text(
+                text = sensitivityLabel,
+                color = SpatialPrimary,
+                fontSize = 12.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Medium,
+            )
+        }
+
+        // Row 2: Hand Dominance + Mock Reset
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(
-                    text = "Pinch sensitivity",
-                    color = SpatialOnSurfaceVariant,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-                Slider(
-                    value = pinchSensitivity.toFloat(),
-                    onValueChange = { onSetPinchSensitivity(it.roundToInt()) },
-                    valueRange = 1f..5f,
-                    steps = 3,
-                    colors = SliderDefaults.colors(
-                        thumbColor = SpatialPrimaryContainer,
-                        activeTrackColor = SpatialPrimaryContainer,
-                        inactiveTrackColor = SpatialOutlineVariant,
-                    ),
-                    modifier = Modifier.widthIn(min = 96.dp, max = 148.dp),
-                )
-                Text(
-                    text = sensitivityLabel,
-                    color = SpatialPrimary,
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -884,14 +897,8 @@ private fun SettingsDrawerStrip(
                     }
                 }
             }
-        }
 
-        if (useMockHands) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            if (useMockHands) {
                 Surface(
                     shape = CircleShape,
                     color = SpatialSurfaceHigh,
@@ -899,7 +906,7 @@ private fun SettingsDrawerStrip(
                     modifier = Modifier.clickable(onClick = onResetMockPose),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
@@ -910,11 +917,95 @@ private fun SettingsDrawerStrip(
                             modifier = Modifier.size(13.dp),
                         )
                         Text(
-                            text = "Reset mock hands",
+                            text = "Reset hands",
                             color = SpatialOnSurfaceVariant,
                             fontSize = 11.sp,
                         )
                     }
+                }
+            }
+        }
+
+        HorizontalDivider(color = SpatialOutlineVariant.copy(alpha = 0.28f), thickness = 1.dp)
+
+        // Row 3: System Keyboard Setup (Enable + Native Input Method Picker)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "System keyboard",
+                color = SpatialOnSurfaceVariant,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+            )
+
+            Surface(
+                shape = CircleShape,
+                color = SpatialSurfaceHigh,
+                border = BorderStroke(
+                    1.dp,
+                    if (isImeEnabled) SpatialPrimary.copy(alpha = 0.4f) else SpatialOutlineVariant.copy(alpha = 0.55f),
+                ),
+                modifier = Modifier.clickable {
+                    runCatching {
+                        val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        context.startActivity(intent)
+                    }
+                },
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = null,
+                        tint = SpatialOnSurfaceVariant,
+                        modifier = Modifier.size(13.dp),
+                    )
+                    Text(
+                        text = if (isImeEnabled) "IME Settings (Enabled)" else "1. Enable in Settings",
+                        color = SpatialOnSurface,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+
+            Surface(
+                shape = CircleShape,
+                color = SpatialPrimaryContainer,
+                border = BorderStroke(1.dp, SpatialPrimary),
+                modifier = Modifier.clickable {
+                    runCatching {
+                        imm?.showInputMethodPicker()
+                    }
+                },
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Keyboard,
+                        contentDescription = null,
+                        tint = SpatialOnPrimaryContainer,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        text = "Set as Active Keyboard",
+                        color = SpatialOnPrimaryContainer,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             }
         }
