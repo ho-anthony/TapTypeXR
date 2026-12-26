@@ -1,6 +1,6 @@
-# TipTapType
+# TapTypeXR
 
-**TipTapType** is an Android XR **8-Finger Dynamic Predictive Spatial Keyboard** built in Kotlin with Jetpack Compose for XR (`androidx.xr.compose`), ARCore for Jetpack XR hand tracking (`androidx.xr.arcore.Hand`), and an offline sub-2ms hybrid neural + Kneser-Ney prediction engine (ONNX Runtime + pure-Kotlin `domain/`).
+**TapTypeXR** is an Android XR **8-Finger Dynamic Predictive Spatial Keyboard** built in Kotlin with Jetpack Compose for XR (`androidx.xr.compose`), ARCore for Jetpack XR hand tracking (`androidx.xr.arcore.Hand`), and an offline sub-2ms hybrid neural + Kneser-Ney prediction engine (ONNX Runtime + pure-Kotlin `domain/`).
 
 It ships both a **standalone Full Space Android XR sandbox** (`MainActivity`) and a **system-wide Android `InputMethodService`** (`PredictiveFingerInputMethodService`) with graceful 2D fallback when XR hand tracking is unavailable.
 

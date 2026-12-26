@@ -506,7 +506,7 @@ private fun DraftEditorPanel(
                             .background(ElectricCyan),
                     )
                     Text(
-                        text = "TIPTAPTYPE  ·  8-FINGER XR KEYBOARD",
+                        text = "TAPTYPEXR  ·  8-FINGER XR KEYBOARD",
                         style = MaterialTheme.typography.labelLarge,
                         color = ElectricCyan,
                         fontWeight = FontWeight.SemiBold,

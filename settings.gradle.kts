@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "TipTapType"
+rootProject.name = "TapTypeXR"
 include(":app")

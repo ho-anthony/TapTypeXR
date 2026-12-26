@@ -1,6 +1,6 @@
-# TipTapType — Overnight Prediction Benchmark & Blind 10k Holdout Summary
+# TapTypeXR — Overnight Prediction Benchmark & Blind 10k Holdout Summary
 
-**App:** `TipTapType` (8-Finger Dynamic Predictive Spatial Keyboard for Android XR)  
+**App:** `TapTypeXR` (8-Finger Dynamic Predictive Spatial Keyboard for Android XR)  
 **Date:** 2026-12-26  
 **Baseline Checkpoint Commit:** `76fc399` (`"Checkpoint: passing prediction baseline"`)  
 **Frozen Pre-Holdout Commit:** `230d792` (`"Rename app to TipTapType and freeze engines before blind 10k holdout"`)  
