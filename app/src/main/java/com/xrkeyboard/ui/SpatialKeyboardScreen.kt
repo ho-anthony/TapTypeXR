@@ -4,19 +4,18 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,45 +42,45 @@ import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SpaceBar
 import androidx.compose.material.icons.rounded.TouchApp
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -99,39 +98,52 @@ import androidx.xr.compose.subspace.layout.height
 import androidx.xr.compose.subspace.layout.offset
 import androidx.xr.compose.subspace.layout.padding
 import androidx.xr.compose.subspace.layout.width
-import com.xrkeyboard.domain.model.BothHandsFrame
 import com.xrkeyboard.domain.model.Finger
 import com.xrkeyboard.domain.model.FingerSlot
 import com.xrkeyboard.domain.model.HandSide
 import com.xrkeyboard.domain.model.KeyAction
-import com.xrkeyboard.domain.model.Vec3
 import com.xrkeyboard.xr.HandTrackingStatus
-import com.xrkeyboard.xr.MockHandInputController
 import kotlin.math.roundToInt
 
-private val SpatialBgDeep = Color(0xFF060B16)
-private val SpatialBgMid = Color(0xFF0E172A)
-private val GlassSurface = Color(0xD9111B30)
-private val GlassSurfaceLight = Color(0xB81A2742)
-private val GlassBorder = Color(0x4D7DD3FC)
-private val ElectricCyan = Color(0xFF4CE8FF)
-private val SoftViolet = Color(0xFF9C8CFF)
-private val PinchGold = Color(0xFFFFCA45)
-private val PinchGoldBright = Color(0xFFFFE58F)
-private val TextPrimary = Color(0xFFF1F5F9)
-private val TextSecondary = Color(0xFF94A3B8)
-private val StatusGreen = Color(0xFF34D399)
-private val StatusAmber = Color(0xFFFBBF24)
+// 8-Finger XR Spatial System — Material 3 Dark Frosted Glassmorphism Palette
+private val SpatialPrimary = Color(0xFF8AEBFF)
+private val SpatialOnPrimary = Color(0xFF00363E)
+private val SpatialPrimaryContainer = Color(0xFF22D3EE)
+private val SpatialOnPrimaryContainer = Color(0xFF005763)
+private val SpatialSecondary = Color(0xFF7BD0FF)
+private val SpatialTertiary = Color(0xFFFFD6A7)
+private val SpatialTertiaryContainer = Color(0xFFFFB147)
+private val SpatialOnTertiaryContainer = Color(0xFF704500)
+
+private val SpatialSurface = Color(0xFF0F131C)
+private val SpatialSurfaceLowest = Color(0xFF0A0E16)
+private val SpatialSurfaceLow = Color(0xFF181C24)
+private val SpatialSurfaceContainer = Color(0xFF1C2028)
+private val SpatialSurfaceHigh = Color(0xFF262A33)
+private val SpatialSurfaceHighest = Color(0xFF31353E)
+
+private val SpatialOnSurface = Color(0xFFDFE2EE)
+private val SpatialOnSurfaceVariant = Color(0xFFBBC9CD)
+private val SpatialOutline = Color(0xFF859397)
+private val SpatialOutlineVariant = Color(0xFF3C494C)
 
 private val SpatialColorScheme = darkColorScheme(
-    primary = ElectricCyan,
-    secondary = SoftViolet,
-    tertiary = PinchGold,
-    background = SpatialBgDeep,
-    surface = GlassSurface,
-    onPrimary = SpatialBgDeep,
-    onBackground = TextPrimary,
-    onSurface = TextPrimary,
+    primary = SpatialPrimary,
+    onPrimary = SpatialOnPrimary,
+    primaryContainer = SpatialPrimaryContainer,
+    onPrimaryContainer = SpatialOnPrimaryContainer,
+    secondary = SpatialSecondary,
+    tertiary = SpatialTertiary,
+    tertiaryContainer = SpatialTertiaryContainer,
+    onTertiaryContainer = SpatialOnTertiaryContainer,
+    background = SpatialSurface,
+    onBackground = SpatialOnSurface,
+    surface = SpatialSurface,
+    onSurface = SpatialOnSurface,
+    surfaceVariant = SpatialOutlineVariant,
+    onSurfaceVariant = SpatialOnSurfaceVariant,
+    outline = SpatialOutline,
+    outlineVariant = SpatialOutlineVariant,
 )
 
 private val QwertyRows = listOf(
@@ -140,12 +152,21 @@ private val QwertyRows = listOf(
     listOf('z', 'x', 'c', 'v', 'b', 'n', 'm'),
 )
 
+private val SymbolRows = listOf(
+    listOf('1', '2', '3', '4', '5', '6', '7', '8', '9', '0'),
+    listOf('.', ',', '?', '!', '\'', '-', '@', '/', ':', ';'),
+    listOf('(', ')', '&', '%', '$', '#', '+', '='),
+)
+
+private val LeftHandOrder = listOf(Finger.PINKY, Finger.RING, Finger.MIDDLE, Finger.INDEX)
+private val RightHandOrder = listOf(Finger.INDEX, Finger.MIDDLE, Finger.RING, Finger.PINKY)
+
 /**
- * Top-level adaptive screen for the 8-Finger Dynamic Predictive Spatial Keyboard.
+ * Top-level adaptive screen for **TapTypeXR** (8-Finger Dynamic Predictive Spatial Keyboard).
  *
- * Renders true Jetpack Compose for XR [Subspace] floating [SpatialPanel]s when running inside
- * Android XR Full Space (`LocalSpatialCapabilities.current.isSpatialUiEnabled`), and seamlessly
- * renders a rich 2D glassmorphic emulator/preview layout on standard 2D Android displays.
+ * Implements the Material 3 Spatial Dark Frosted Glassmorphism design system across both:
+ * - True Android XR Full Space ([Subspace] + floating [SpatialPanel]s), and
+ * - Standard 2D Android displays/emulators with full interactive touch & mock gesture simulation.
  */
 @Composable
 fun SpatialKeyboardScreen(
@@ -155,75 +176,83 @@ fun SpatialKeyboardScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isSpatialUiEnabled = LocalSpatialCapabilities.current.isSpatialUiEnabled
 
+    val onFingerClick: (FingerSlot) -> Unit = { slot ->
+        if (uiState.useMockHands) {
+            viewModel.mockController.simulateFingertipPinch(slot)
+        } else {
+            uiState.predictionState.fingerLetters[slot]?.let { ch ->
+                viewModel.dispatchAction(KeyAction.CharInput(ch))
+            }
+        }
+    }
+
+    val onThumbPillClick: () -> Unit = {
+        if (uiState.useMockHands) {
+            viewModel.mockController.simulateThumbTap()
+        } else {
+            viewModel.dispatchAction(KeyAction.CompleteWord)
+        }
+    }
+
     MaterialTheme(colorScheme = SpatialColorScheme) {
         if (isSpatialUiEnabled) {
             SpatialSubspaceKeyboardLayout(
                 uiState = uiState,
-                onFingerClick = { slot ->
-                    if (uiState.useMockHands) {
-                        viewModel.mockController.simulateFingertipPinch(slot)
-                    } else {
-                        uiState.predictionState.fingerLetters[slot]?.let { ch ->
-                            viewModel.dispatchAction(KeyAction.CharInput(ch))
-                        }
-                    }
-                },
-                onThumbPillClick = {
-                    if (uiState.useMockHands) {
-                        viewModel.mockController.simulateThumbTap()
-                    } else {
-                        viewModel.dispatchAction(KeyAction.CompleteWord)
-                    }
-                },
+                onFingerClick = onFingerClick,
+                onThumbPillClick = onThumbPillClick,
                 onSelectSuggestion = viewModel::selectWordSuggestion,
                 onFallbackQwertyChar = viewModel::onFallbackQwertyChar,
-                onFallbackSpace = { viewModel.dispatchAction(KeyAction.Space) },
-                onFallbackBackspace = { viewModel.dispatchAction(KeyAction.Backspace) },
+                onSymbolChar = viewModel::onSymbolChar,
+                onSpace = {
+                    if (uiState.useMockHands) {
+                        viewModel.mockController.simulateIndexFlickDown(HandSide.RIGHT)
+                    } else {
+                        viewModel.dispatchAction(KeyAction.Space)
+                    }
+                },
+                onBackspace = {
+                    if (uiState.useMockHands) {
+                        viewModel.mockController.simulateIndexFlickDown(HandSide.LEFT)
+                    } else {
+                        viewModel.dispatchAction(KeyAction.Backspace)
+                    }
+                },
                 onToggleQwerty = viewModel::toggleFallbackQwerty,
+                onToggleSymbols = viewModel::toggleSymbols,
                 onClearDraft = viewModel::clearDraft,
                 onSetUseMockHands = viewModel::setUseMockHands,
-                onSimulateThumbTap = { viewModel.mockController.simulateThumbTap() },
-                onSimulateRightIndexFlick = {
-                    viewModel.mockController.simulateIndexFlickDown(HandSide.RIGHT)
-                },
-                onSimulateLeftIndexFlick = {
-                    viewModel.mockController.simulateIndexFlickDown(HandSide.LEFT)
-                },
+                onSetPinchSensitivity = viewModel::setPinchSensitivity,
+                onSetDominantHand = viewModel::setDominantHand,
                 onResetMockPose = { viewModel.mockController.resetPose() },
             )
         } else {
-            FlatPreviewKeyboardLayout(
+            FlatSpatialSandboxLayout(
                 uiState = uiState,
-                onFingerClick = { slot ->
-                    if (uiState.useMockHands) {
-                        viewModel.mockController.simulateFingertipPinch(slot)
-                    } else {
-                        uiState.predictionState.fingerLetters[slot]?.let { ch ->
-                            viewModel.dispatchAction(KeyAction.CharInput(ch))
-                        }
-                    }
-                },
-                onThumbPillClick = {
-                    if (uiState.useMockHands) {
-                        viewModel.mockController.simulateThumbTap()
-                    } else {
-                        viewModel.dispatchAction(KeyAction.CompleteWord)
-                    }
-                },
+                onFingerClick = onFingerClick,
+                onThumbPillClick = onThumbPillClick,
                 onSelectSuggestion = viewModel::selectWordSuggestion,
                 onFallbackQwertyChar = viewModel::onFallbackQwertyChar,
-                onFallbackSpace = { viewModel.dispatchAction(KeyAction.Space) },
-                onFallbackBackspace = { viewModel.dispatchAction(KeyAction.Backspace) },
+                onSymbolChar = viewModel::onSymbolChar,
+                onSpace = {
+                    if (uiState.useMockHands) {
+                        viewModel.mockController.simulateIndexFlickDown(HandSide.RIGHT)
+                    } else {
+                        viewModel.dispatchAction(KeyAction.Space)
+                    }
+                },
+                onBackspace = {
+                    if (uiState.useMockHands) {
+                        viewModel.mockController.simulateIndexFlickDown(HandSide.LEFT)
+                    } else {
+                        viewModel.dispatchAction(KeyAction.Backspace)
+                    }
+                },
                 onToggleQwerty = viewModel::toggleFallbackQwerty,
+                onToggleSymbols = viewModel::toggleSymbols,
                 onClearDraft = viewModel::clearDraft,
                 onSetUseMockHands = viewModel::setUseMockHands,
-                onSimulateThumbTap = { viewModel.mockController.simulateThumbTap() },
-                onSimulateRightIndexFlick = {
-                    viewModel.mockController.simulateIndexFlickDown(HandSide.RIGHT)
-                },
-                onSimulateLeftIndexFlick = {
-                    viewModel.mockController.simulateIndexFlickDown(HandSide.LEFT)
-                },
+                onSetPinchSensitivity = viewModel::setPinchSensitivity,
+                onSetDominantHand = viewModel::setDominantHand,
                 onResetMockPose = { viewModel.mockController.resetPose() },
                 modifier = modifier,
             )
@@ -238,84 +267,98 @@ private fun SpatialSubspaceKeyboardLayout(
     onThumbPillClick: () -> Unit,
     onSelectSuggestion: (String) -> Unit,
     onFallbackQwertyChar: (Char) -> Unit,
-    onFallbackSpace: () -> Unit,
-    onFallbackBackspace: () -> Unit,
+    onSymbolChar: (Char) -> Unit,
+    onSpace: () -> Unit,
+    onBackspace: () -> Unit,
     onToggleQwerty: () -> Unit,
+    onToggleSymbols: () -> Unit,
     onClearDraft: () -> Unit,
     onSetUseMockHands: (Boolean) -> Unit,
-    onSimulateThumbTap: () -> Unit,
-    onSimulateRightIndexFlick: () -> Unit,
-    onSimulateLeftIndexFlick: () -> Unit,
+    onSetPinchSensitivity: (Int) -> Unit,
+    onSetDominantHand: (HandSide) -> Unit,
     onResetMockPose: () -> Unit,
 ) {
-    var isSimulatorExpanded by rememberSaveable { mutableStateOf(true) }
+    var isSettingsOpen by rememberSaveable { mutableStateOf(false) }
 
     Subspace {
         SpatialBox(alignment = SpatialAlignment.Center) {
             SpatialColumn(
                 modifier = SubspaceModifier.padding(16.dp),
                 horizontalAlignment = SpatialAlignment.CenterHorizontally,
-                verticalArrangement = SpatialArrangement.spacedBy(16.dp),
+                verticalArrangement = SpatialArrangement.spacedBy(14.dp),
             ) {
-                // Top Floating SpatialPanel: Live draft text editor, status toggle, Clear button.
+                // 1. Floating Spatial Text-Editor Window
+                val editorHeight = if (isSettingsOpen) 292.dp else 208.dp
                 SpatialPanel(
-                    modifier = SubspaceModifier.width(820.dp).height(176.dp),
-                    shape = SpatialRoundedCornerShape(CornerSize(24.dp)),
+                    modifier = SubspaceModifier.width(860.dp).height(editorHeight),
+                    shape = SpatialRoundedCornerShape(CornerSize(28.dp)),
                 ) {
-                    DraftEditorPanel(
+                    SandboxEditorPanel(
                         uiState = uiState,
+                        isSettingsOpen = isSettingsOpen,
+                        onToggleSettings = { isSettingsOpen = !isSettingsOpen },
                         onClearDraft = onClearDraft,
                         onSetUseMockHands = onSetUseMockHands,
+                        onSetPinchSensitivity = onSetPinchSensitivity,
+                        onSetDominantHand = onSetDominantHand,
+                        onResetMockPose = onResetMockPose,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
 
-                // Center Floating SpatialPanel: 8 fingertip badges + centered thumb completion pill.
+                // 2. Floating Context & Secondary Word Suggestions Bar
                 SpatialPanel(
-                    modifier = SubspaceModifier.width(860.dp).height(340.dp),
-                    shape = SpatialRoundedCornerShape(CornerSize(28.dp)),
+                    modifier = SubspaceModifier.width(860.dp).height(64.dp),
+                    shape = SpatialRoundedCornerShape(CornerSize(32.dp)),
                 ) {
-                    FingertipSpatialStage(
+                    ContextSuggestionsBar(
                         uiState = uiState,
-                        onFingerClick = onFingerClick,
-                        onThumbPillClick = onThumbPillClick,
                         onSelectSuggestion = onSelectSuggestion,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
 
-                // Bottom Floating SpatialPanel: Translucent "ABC" button + collapsible Mock Simulator.
-                val bottomPanelHeight = when {
-                    !uiState.useMockHands -> 84.dp
-                    isSimulatorExpanded -> 220.dp
-                    else -> 132.dp
-                }
+                // 3. Windowless 8-Finger Predictive Arc + Center Amber Completion Pill + Bottom Controls
                 SpatialPanel(
-                    modifier = SubspaceModifier.width(820.dp).height(bottomPanelHeight),
-                    shape = SpatialRoundedCornerShape(CornerSize(24.dp)),
+                    modifier = SubspaceModifier.width(940.dp).height(340.dp),
+                    shape = SpatialRoundedCornerShape(CornerSize(28.dp)),
                 ) {
-                    BottomControlDock(
-                        uiState = uiState,
-                        isSimulatorExpanded = isSimulatorExpanded,
-                        onToggleSimulatorExpanded = { isSimulatorExpanded = !isSimulatorExpanded },
-                        onToggleQwerty = onToggleQwerty,
-                        onFingerClick = onFingerClick,
-                        onSimulateThumbTap = onSimulateThumbTap,
-                        onSimulateRightIndexFlick = onSimulateRightIndexFlick,
-                        onSimulateLeftIndexFlick = onSimulateLeftIndexFlick,
-                        onResetMockPose = onResetMockPose,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Transparent)
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        PredictiveArcStage(
+                            uiState = uiState,
+                            onFingerClick = onFingerClick,
+                            onThumbPillClick = onThumbPillClick,
+                            onSpace = onSpace,
+                            onBackspace = onBackspace,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                        )
+                        BottomModeControls(
+                            isQwertyOpen = uiState.isFallbackQwertyOpen,
+                            isSymbolsOpen = uiState.isSymbolsOpen,
+                            onToggleQwerty = onToggleQwerty,
+                            onToggleSymbols = onToggleSymbols,
+                        )
+                    }
                 }
             }
 
-            // Floating SpatialPanel for compact QWERTY fallback positioned forward in Z depth.
-            if (uiState.isFallbackQwertyOpen) {
-                SpatialQwertyOverlayPanel(
-                    onCharSelected = onFallbackQwertyChar,
-                    onSpace = onFallbackSpace,
-                    onBackspace = onFallbackBackspace,
-                    onClose = onToggleQwerty,
+            // Forward-Z SpatialPanel for compact ABC QWERTY or 123 Symbols overlay
+            if (uiState.isFallbackQwertyOpen || uiState.isSymbolsOpen) {
+                SpatialFallbackOverlayPanel(
+                    isSymbols = uiState.isSymbolsOpen,
+                    onCharSelected = if (uiState.isSymbolsOpen) onSymbolChar else onFallbackQwertyChar,
+                    onSpace = onSpace,
+                    onBackspace = onBackspace,
+                    onClose = if (uiState.isSymbolsOpen) onToggleSymbols else onToggleQwerty,
                 )
             }
         }
@@ -324,7 +367,8 @@ private fun SpatialSubspaceKeyboardLayout(
 
 @Composable
 @SubspaceComposable
-private fun SpatialQwertyOverlayPanel(
+private fun SpatialFallbackOverlayPanel(
+    isSymbols: Boolean,
     onCharSelected: (Char) -> Unit,
     onSpace: () -> Unit,
     onBackspace: () -> Unit,
@@ -332,12 +376,13 @@ private fun SpatialQwertyOverlayPanel(
 ) {
     SpatialPanel(
         modifier = SubspaceModifier
-            .width(740.dp)
-            .height(276.dp)
-            .offset(x = 0.dp, y = (-24).dp, z = 56.dp),
-        shape = SpatialRoundedCornerShape(CornerSize(26.dp)),
+            .width(760.dp)
+            .height(280.dp)
+            .offset(x = 0.dp, y = (-20).dp, z = 56.dp),
+        shape = SpatialRoundedCornerShape(CornerSize(28.dp)),
     ) {
-        FallbackQwertyCard(
+        FallbackGridCard(
+            isSymbols = isSymbols,
             onCharSelected = onCharSelected,
             onSpace = onSpace,
             onBackspace = onBackspace,
@@ -348,34 +393,35 @@ private fun SpatialQwertyOverlayPanel(
 }
 
 @Composable
-private fun FlatPreviewKeyboardLayout(
+private fun FlatSpatialSandboxLayout(
     uiState: KeyboardUiState,
     onFingerClick: (FingerSlot) -> Unit,
     onThumbPillClick: () -> Unit,
     onSelectSuggestion: (String) -> Unit,
     onFallbackQwertyChar: (Char) -> Unit,
-    onFallbackSpace: () -> Unit,
-    onFallbackBackspace: () -> Unit,
+    onSymbolChar: (Char) -> Unit,
+    onSpace: () -> Unit,
+    onBackspace: () -> Unit,
     onToggleQwerty: () -> Unit,
+    onToggleSymbols: () -> Unit,
     onClearDraft: () -> Unit,
     onSetUseMockHands: (Boolean) -> Unit,
-    onSimulateThumbTap: () -> Unit,
-    onSimulateRightIndexFlick: () -> Unit,
-    onSimulateLeftIndexFlick: () -> Unit,
+    onSetPinchSensitivity: (Int) -> Unit,
+    onSetDominantHand: (HandSide) -> Unit,
     onResetMockPose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var isSimulatorExpanded by rememberSaveable { mutableStateOf(true) }
+    var isSettingsOpen by rememberSaveable { mutableStateOf(false) }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(
-                Brush.radialGradient(
+                Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFF132242),
-                        SpatialBgMid,
-                        SpatialBgDeep,
+                        SpatialSurfaceLowest,
+                        SpatialSurface,
+                        Color(0xFF141926),
                     ),
                 ),
             )
@@ -389,83 +435,93 @@ private fun FlatPreviewKeyboardLayout(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            DraftEditorPanel(
+            // 1. Floating Spatial Text-Editor Window
+            SandboxEditorPanel(
                 uiState = uiState,
+                isSettingsOpen = isSettingsOpen,
+                onToggleSettings = { isSettingsOpen = !isSettingsOpen },
                 onClearDraft = onClearDraft,
                 onSetUseMockHands = onSetUseMockHands,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 880.dp),
-            )
-
-            FingertipSpatialStage(
-                uiState = uiState,
-                onFingerClick = onFingerClick,
-                onThumbPillClick = onThumbPillClick,
-                onSelectSuggestion = onSelectSuggestion,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 920.dp)
-                    .height(330.dp),
-            )
-
-            BottomControlDock(
-                uiState = uiState,
-                isSimulatorExpanded = isSimulatorExpanded,
-                onToggleSimulatorExpanded = { isSimulatorExpanded = !isSimulatorExpanded },
-                onToggleQwerty = onToggleQwerty,
-                onFingerClick = onFingerClick,
-                onSimulateThumbTap = onSimulateThumbTap,
-                onSimulateRightIndexFlick = onSimulateRightIndexFlick,
-                onSimulateLeftIndexFlick = onSimulateLeftIndexFlick,
+                onSetPinchSensitivity = onSetPinchSensitivity,
+                onSetDominantHand = onSetDominantHand,
                 onResetMockPose = onResetMockPose,
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 880.dp),
             )
-        }
 
-        // Translucent floating QWERTY fallback overlay in 2D mode.
-        AnimatedVisibility(
-            visible = uiState.isFallbackQwertyOpen,
-            enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.94f, animationSpec = tween(180)),
-            exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.94f, animationSpec = tween(140)),
-            modifier = Modifier.align(Alignment.Center),
-        ) {
-            Box(
+            // 2. Top Floating Context & Secondary Suggestions Bar
+            ContextSuggestionsBar(
+                uiState = uiState,
+                onSelectSuggestion = onSelectSuggestion,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0x8804070F))
-                    .clickable(onClick = onToggleQwerty),
-                contentAlignment = Alignment.Center,
+                    .fillMaxWidth()
+                    .widthIn(max = 880.dp),
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // 3. Windowless 8-Finger Predictive Arc + Center Amber Word Completion Pill
+            PredictiveArcStage(
+                uiState = uiState,
+                onFingerClick = onFingerClick,
+                onThumbPillClick = onThumbPillClick,
+                onSpace = onSpace,
+                onBackspace = onBackspace,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 980.dp),
+            )
+
+            // 4. Inline Fallback QWERTY or 123 Symbols Panel when opened
+            AnimatedVisibility(
+                visible = uiState.isFallbackQwertyOpen || uiState.isSymbolsOpen,
+                enter = fadeIn(tween(240)) + scaleIn(tween(240), initialScale = 0.96f),
+                exit = fadeOut(tween(160)) + scaleOut(tween(160), targetScale = 0.96f),
             ) {
-                FallbackQwertyCard(
-                    onCharSelected = onFallbackQwertyChar,
-                    onSpace = onFallbackSpace,
-                    onBackspace = onFallbackBackspace,
-                    onClose = onToggleQwerty,
+                FallbackGridCard(
+                    isSymbols = uiState.isSymbolsOpen,
+                    onCharSelected = if (uiState.isSymbolsOpen) onSymbolChar else onFallbackQwertyChar,
+                    onSpace = onSpace,
+                    onBackspace = onBackspace,
+                    onClose = if (uiState.isSymbolsOpen) onToggleSymbols else onToggleQwerty,
                     modifier = Modifier
-                        .padding(16.dp)
                         .fillMaxWidth()
-                        .widthIn(max = 720.dp)
-                        .clickable(enabled = false, onClick = {}),
+                        .widthIn(max = 760.dp),
                 )
             }
+
+            // 5. Bottom Center Gap Controls: System Keyboard (ABC) & 123 Symbol Toggle
+            BottomModeControls(
+                isQwertyOpen = uiState.isFallbackQwertyOpen,
+                isSymbolsOpen = uiState.isSymbolsOpen,
+                onToggleQwerty = onToggleQwerty,
+                onToggleSymbols = onToggleSymbols,
+                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+            )
         }
     }
 }
 
+/**
+ * Floating Spatial Text-Editor Window modeled directly on the Stitch Standalone XR Sandbox screen.
+ */
 @Composable
-private fun DraftEditorPanel(
+private fun SandboxEditorPanel(
     uiState: KeyboardUiState,
+    isSettingsOpen: Boolean,
+    onToggleSettings: () -> Unit,
     onClearDraft: () -> Unit,
     onSetUseMockHands: (Boolean) -> Unit,
+    onSetPinchSensitivity: (Int) -> Unit,
+    onSetDominantHand: (HandSide) -> Unit,
+    onResetMockPose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val cursorTransition = rememberInfiniteTransition(label = "cursorBlink")
-    val cursorAlpha by cursorTransition.animateFloat(
+    val infiniteTransition = rememberInfiniteTransition(label = "cursorBlink")
+    val cursorAlpha by infiniteTransition.animateFloat(
         initialValue = 1f,
-        targetValue = 0.1f,
+        targetValue = 0.15f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 540, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
@@ -474,438 +530,354 @@ private fun DraftEditorPanel(
     )
 
     val isLiveXr = !uiState.useMockHands && uiState.trackingStatus is HandTrackingStatus.Active
-    val statusDotColor = if (isLiveXr) StatusGreen else StatusAmber
-    val statusLabel = if (isLiveXr) "XR Hand Tracking" else "Mock Simulator"
+    val statusLabel = if (isLiveXr) "Both Hands Tracked" else "Mock Simulator"
+
+    val wordCount = if (uiState.draftText.isBlank()) {
+        0
+    } else {
+        uiState.draftText.trim().split(Regex("\\s+")).size
+    }
+    val charCount = uiState.draftText.length
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
-        color = GlassSurface,
-        border = BorderStroke(1.dp, GlassBorder),
-        shadowElevation = 8.dp,
+        shape = RoundedCornerShape(28.dp),
+        color = SpatialSurfaceLow.copy(alpha = 0.86f),
+        border = BorderStroke(1.dp, SpatialOutlineVariant.copy(alpha = 0.55f)),
+        shadowElevation = 12.dp,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Top Toolbar
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f, fill = false),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(ElectricCyan),
+                    Icon(
+                        imageVector = Icons.Rounded.EditNote,
+                        contentDescription = null,
+                        tint = SpatialPrimary,
+                        modifier = Modifier.size(22.dp),
                     )
                     Text(
-                        text = "TAPTYPEXR  ·  8-FINGER XR KEYBOARD",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = ElectricCyan,
+                        text = "TapTypeXR",
+                        color = SpatialOnSurface,
+                        fontSize = 19.sp,
                         fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 1.4.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
                 ) {
-                    // Toggle pill between XR Tracking and Mock Simulator.
+                    // Hand-Tracking Status Pill (clickable to switch XR / Mock)
                     Surface(
-                        shape = RoundedCornerShape(50),
-                        color = GlassSurfaceLight,
-                        border = BorderStroke(1.dp, statusDotColor.copy(alpha = 0.55f)),
-                        modifier = Modifier.clickable {
-                            onSetUseMockHands(!uiState.useMockHands)
-                        },
+                        shape = CircleShape,
+                        color = SpatialSurfaceHigh.copy(alpha = 0.82f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isLiveXr) SpatialPrimary.copy(alpha = 0.50f) else SpatialSecondary.copy(alpha = 0.35f),
+                        ),
+                        modifier = Modifier.clickable { onSetUseMockHands(isLiveXr) },
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(statusDotColor),
+                            Icon(
+                                imageVector = Icons.Rounded.PanTool,
+                                contentDescription = null,
+                                tint = SpatialPrimary,
+                                modifier = Modifier.size(14.dp),
                             )
                             Text(
                                 text = statusLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = TextPrimary,
+                                color = SpatialPrimary,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
+                                maxLines = 1,
                             )
                         }
                     }
 
-                    OutlinedButton(
-                        onClick = onClearDraft,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                        border = BorderStroke(1.dp, Color(0x5594A3B8)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
-                        modifier = Modifier.height(32.dp),
+                    // Clear-Text Pill Button
+                    Surface(
+                        shape = CircleShape,
+                        color = SpatialSurfaceHigh.copy(alpha = 0.82f),
+                        border = BorderStroke(1.dp, SpatialOutlineVariant.copy(alpha = 0.55f)),
+                        modifier = Modifier.clickable(onClick = onClearDraft),
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = "Clear draft",
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = "Clear", fontSize = 12.sp)
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteSweep,
+                                contentDescription = "Clear text",
+                                tint = SpatialOnSurfaceVariant,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Text(
+                                text = "Clear text",
+                                color = SpatialOnSurface,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+
+                    // Settings Gear Icon Button
+                    Surface(
+                        shape = CircleShape,
+                        color = if (isSettingsOpen) {
+                            SpatialPrimaryContainer.copy(alpha = 0.25f)
+                        } else {
+                            SpatialSurfaceHigh.copy(alpha = 0.82f)
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (isSettingsOpen) SpatialPrimary.copy(alpha = 0.7f) else SpatialOutlineVariant.copy(alpha = 0.55f),
+                        ),
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clickable(onClick = onToggleSettings),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Settings,
+                                contentDescription = "Pinch sensitivity and hand-dominance settings",
+                                tint = if (isSettingsOpen) SpatialPrimary else SpatialOnSurface,
+                                modifier = Modifier.size(17.dp),
+                            )
+                        }
                     }
                 }
             }
 
-            // Live draft text box with smoothly blinking cursor and highlighted active prefix.
-            Box(
+            HorizontalDivider(color = SpatialOutlineVariant.copy(alpha = 0.35f), thickness = 1.dp)
+
+            // Collapsible Settings Strip (Pinch Sensitivity + Hand Dominance + Mock Reset)
+            AnimatedVisibility(
+                visible = isSettingsOpen,
+                enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+                exit = shrinkVertically(tween(180)) + fadeOut(tween(140)),
+            ) {
+                SettingsDrawerStrip(
+                    pinchSensitivity = uiState.pinchSensitivity,
+                    dominantHand = uiState.dominantHand,
+                    useMockHands = uiState.useMockHands,
+                    onSetPinchSensitivity = onSetPinchSensitivity,
+                    onSetDominantHand = onSetDominantHand,
+                    onResetMockPose = onResetMockPose,
+                )
+            }
+
+            // Spatial Editor Body
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0x88070D1A))
-                    .border(1.dp, Color(0x334CE8FF), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                val annotatedDraft = buildAnnotatedString {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp),
+                    contentAlignment = Alignment.TopStart,
+                ) {
                     if (uiState.draftText.isEmpty()) {
-                        withStyle(SpanStyle(color = TextSecondary.copy(alpha = 0.65f))) {
-                            append("Pinch any fingertip to start typing…")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Pinch any glowing finger letter to start typing",
+                                color = SpatialOnSurfaceVariant.copy(alpha = 0.7f),
+                                fontSize = 16.sp,
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Box(
+                                modifier = Modifier
+                                    .width(2.dp)
+                                    .height(20.dp)
+                                    .alpha(cursorAlpha)
+                                    .background(SpatialPrimaryContainer),
+                            )
                         }
                     } else {
-                        val prefixLen = uiState.activePrefix.length
-                        val hasSuffixPrefix =
-                            prefixLen > 0 && uiState.draftText.endsWith(uiState.activePrefix)
-                        if (hasSuffixPrefix) {
-                            val committedPart = uiState.draftText.dropLast(prefixLen)
-                            withStyle(SpanStyle(color = TextPrimary)) {
-                                append(committedPart)
-                            }
-                            withStyle(
-                                SpanStyle(
-                                    color = ElectricCyan,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                            ) {
-                                append(uiState.activePrefix)
-                            }
+                        val prefix = uiState.activePrefix
+                        val prefixSplit = if (prefix.isNotEmpty() && uiState.draftText.endsWith(prefix)) {
+                            uiState.draftText.dropLast(prefix.length) to prefix
                         } else {
-                            withStyle(SpanStyle(color = TextPrimary)) {
-                                append(uiState.draftText)
-                            }
+                            uiState.draftText to ""
+                        }
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = buildAnnotatedString {
+                                    withStyle(SpanStyle(color = SpatialOnSurface)) {
+                                        append(prefixSplit.first)
+                                    }
+                                    if (prefixSplit.second.isNotEmpty()) {
+                                        withStyle(
+                                            SpanStyle(
+                                                color = SpatialPrimary,
+                                                fontWeight = FontWeight.SemiBold,
+                                            ),
+                                        ) {
+                                            append(prefixSplit.second)
+                                        }
+                                    }
+                                    withStyle(
+                                        SpanStyle(
+                                            color = SpatialPrimaryContainer.copy(alpha = cursorAlpha),
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                    ) {
+                                        append("│")
+                                    }
+                                },
+                                fontSize = 17.sp,
+                                lineHeight = 24.sp,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
-                    withStyle(
-                        SpanStyle(
-                            color = ElectricCyan.copy(alpha = cursorAlpha),
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    ) {
-                        append("▎")
-                    }
                 }
 
-                Text(
-                    text = annotatedDraft,
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontSize = 22.sp,
-                        lineHeight = 28.sp,
-                        fontFamily = FontFamily.SansSerif,
-                    ),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+                HorizontalDivider(color = SpatialOutlineVariant.copy(alpha = 0.25f), thickness = 1.dp)
 
-            // Subtle context metadata bar (bigram context + tracking status notice).
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val contextText = buildString {
-                    if (!uiState.previousWord.isNullOrBlank()) {
-                        append("Context: \"${uiState.previousWord}\"")
-                    } else {
-                        append("Context: Start of sentence")
-                    }
-                    if (uiState.activePrefix.isNotEmpty()) {
-                        append("  •  Prefix: \"${uiState.activePrefix}\"")
-                    }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "$wordCount ${if (wordCount == 1) "word" else "words"} · $charCount ${if (charCount == 1) "char" else "chars"}",
+                        color = SpatialOnSurfaceVariant,
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                    Text(
+                        text = "Tap both thumbs to accept prediction",
+                        color = SpatialOnSurfaceVariant,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                Text(
-                    text = contextText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-
-                val trackingNote = when (val status = uiState.trackingStatus) {
-                    is HandTrackingStatus.Unavailable -> status.reason
-                    HandTrackingStatus.Active -> if (uiState.useMockHands) {
-                        "XR ready (Mock override)"
-                    } else {
-                        "Live ARCore dual-hand stream"
-                    }
-                    HandTrackingStatus.Idle -> "Ready"
-                }
-                Text(
-                    text = trackingNote,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary.copy(alpha = 0.85f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
         }
     }
 }
 
 @Composable
-private fun FingertipSpatialStage(
-    uiState: KeyboardUiState,
-    onFingerClick: (FingerSlot) -> Unit,
-    onThumbPillClick: () -> Unit,
-    onSelectSuggestion: (String) -> Unit,
-    modifier: Modifier = Modifier,
+private fun SettingsDrawerStrip(
+    pinchSensitivity: Int,
+    dominantHand: HandSide,
+    useMockHands: Boolean,
+    onSetPinchSensitivity: (Int) -> Unit,
+    onSetDominantHand: (HandSide) -> Unit,
+    onResetMockPose: () -> Unit,
 ) {
-    val density = LocalDensity.current
-    val frame = uiState.latestHandsFrame
+    val sensitivityLabel = when (pinchSensitivity) {
+        1 -> "Light"
+        2 -> "Sensitive"
+        3 -> "Balanced"
+        4 -> "Firm"
+        else -> "Strict"
+    }
 
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(28.dp),
-        color = GlassSurface,
-        border = BorderStroke(1.dp, GlassBorder),
-        shadowElevation = 10.dp,
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SpatialSurfaceContainer.copy(alpha = 0.92f))
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0x55132445),
-                            Color(0x33091122),
-                        ),
-                    ),
-                ),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            val stageWidthPx = with(density) { maxWidth.toPx() }
-            val stageHeightPx = with(density) { maxHeight.toPx() }
-
-            // Compute normalized positions for all 8 fingertips + both thumb tips.
-            val fingerTargets = MockHandInputController.VISUAL_FINGER_ORDER.associateWith { slot ->
-                val rawPos = frame.fingertipPosition(slot)
-                val fallback = fallbackNormalizedFingerPos(slot)
-                val projected = rawPos?.let { projectTipToNormalized(it, liftAboveTip = true) } ?: fallback
-                val depthScale = rawPos?.let { depthToScale(it.z) } ?: 1f
-                projected to depthScale
-            }
-
-            val leftThumbNorm = frame?.left?.thumbTip
-                ?.let { projectTipToNormalized(it, liftAboveTip = false) }
-                ?: Offset(0.35f, 0.72f)
-            val rightThumbNorm = frame?.right?.thumbTip
-                ?.let { projectTipToNormalized(it, liftAboveTip = false) }
-                ?: Offset(0.65f, 0.72f)
-
-            val animatedLeftThumbX by animateFloatAsState(
-                targetValue = leftThumbNorm.x,
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                label = "leftThumbX",
-            )
-            val animatedLeftThumbY by animateFloatAsState(
-                targetValue = leftThumbNorm.y,
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                label = "leftThumbY",
-            )
-            val animatedRightThumbX by animateFloatAsState(
-                targetValue = rightThumbNorm.x,
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                label = "rightThumbX",
-            )
-            val animatedRightThumbY by animateFloatAsState(
-                targetValue = rightThumbNorm.y,
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                label = "rightThumbY",
-            )
-
-            // Animate each fingertip coordinate smoothly.
-            val animatedFingerCoords = mutableMapOf<FingerSlot, Offset>()
-            val animatedFingerScales = mutableMapOf<FingerSlot, Float>()
-            for (slot in MockHandInputController.VISUAL_FINGER_ORDER) {
-                val (targetOffset, targetScale) = fingerTargets.getValue(slot)
-                val ax by animateFloatAsState(
-                    targetValue = targetOffset.x,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    label = "fx_${slot.hand}_${slot.finger}",
-                )
-                val ay by animateFloatAsState(
-                    targetValue = targetOffset.y,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    label = "fy_${slot.hand}_${slot.finger}",
-                )
-                val aScale by animateFloatAsState(
-                    targetValue = targetScale,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    label = "fs_${slot.hand}_${slot.finger}",
-                )
-                animatedFingerCoords[slot] = Offset(ax, ay)
-                animatedFingerScales[slot] = aScale
-            }
-
-            // Holographic hand arcs, thumb anchors, and active pinch/thumb-tap energy beams.
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val lThumbPx = Offset(animatedLeftThumbX * size.width, animatedLeftThumbY * size.height)
-                val rThumbPx = Offset(animatedRightThumbX * size.width, animatedRightThumbY * size.height)
-
-                // Draw subtle rays from each thumb anchor up to its 4 fingertip badges.
-                for (slot in MockHandInputController.VISUAL_FINGER_ORDER) {
-                    val tipNorm = animatedFingerCoords.getValue(slot)
-                    val tipPx = Offset(tipNorm.x * size.width, tipNorm.y * size.height)
-                    val anchorThumb = if (slot.hand == HandSide.LEFT) lThumbPx else rThumbPx
-                    val isPinched = uiState.gestureUiState.activePinch == slot
-
-                    drawLine(
-                        color = if (isPinched) {
-                            PinchGold.copy(alpha = 0.85f)
-                        } else {
-                            ElectricCyan.copy(alpha = 0.16f)
-                        },
-                        start = anchorThumb,
-                        end = tipPx,
-                        strokeWidth = if (isPinched) 5f else 2f,
-                        cap = StrokeCap.Round,
-                    )
-                }
-
-                // Connecting arc between the two thumb tips.
-                drawLine(
-                    color = if (uiState.gestureUiState.thumbsTouching) {
-                        PinchGoldBright.copy(alpha = 0.95f)
-                    } else {
-                        SoftViolet.copy(alpha = 0.30f)
-                    },
-                    start = lThumbPx,
-                    end = rThumbPx,
-                    strokeWidth = if (uiState.gestureUiState.thumbsTouching) 6f else 2.5f,
-                    cap = StrokeCap.Round,
-                )
-
-                // Thumb anchor glowing orbs.
-                val thumbColor = if (uiState.gestureUiState.thumbsTouching) PinchGold else SoftViolet
-                for (thumbCenter in listOf(lThumbPx, rThumbPx)) {
-                    drawCircle(
-                        color = thumbColor.copy(alpha = 0.22f),
-                        radius = if (uiState.gestureUiState.thumbsTouching) 24f else 15f,
-                        center = thumbCenter,
-                    )
-                    drawCircle(
-                        color = thumbColor.copy(alpha = 0.9f),
-                        radius = 7f,
-                        center = thumbCenter,
-                    )
-                }
-            }
-
-            // Subtle Left / Right hand labels at top corners.
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f),
             ) {
                 Text(
-                    text = "LEFT HAND  •  L-Index ↓ Backspace",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary.copy(alpha = 0.72f),
+                    text = "Pinch sensitivity",
+                    color = SpatialOnSurfaceVariant,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+                Slider(
+                    value = pinchSensitivity.toFloat(),
+                    onValueChange = { onSetPinchSensitivity(it.roundToInt()) },
+                    valueRange = 1f..5f,
+                    steps = 3,
+                    colors = SliderDefaults.colors(
+                        thumbColor = SpatialPrimaryContainer,
+                        activeTrackColor = SpatialPrimaryContainer,
+                        inactiveTrackColor = SpatialOutlineVariant,
+                    ),
+                    modifier = Modifier.widthIn(min = 96.dp, max = 148.dp),
                 )
                 Text(
-                    text = "R-Index ↓ Space  •  RIGHT HAND",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary.copy(alpha = 0.72f),
+                    text = sensitivityLabel,
+                    color = SpatialPrimary,
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Medium,
                 )
             }
 
-            // 8 Glowing Single-Letter Fingertip Badges positioned above each tracked fingertip.
-            val badgeSizeDp = 64.dp
-            val badgeHalfPx = with(density) { (badgeSizeDp / 2).toPx() }
-            MockHandInputController.VISUAL_FINGER_ORDER.forEachIndexed { idx, slot ->
-                val norm = animatedFingerCoords.getValue(slot)
-                val depthScale = animatedFingerScales.getValue(slot)
-                val letter = uiState.predictionState.fingerLetters[slot]
-                val isPinched = uiState.gestureUiState.activePinch == slot
+            Spacer(modifier = Modifier.width(12.dp))
 
-                FingertipLetterBadge(
-                    letter = letter,
-                    shortLabel = slot.shortTag(),
-                    shortcutDigit = if (uiState.useMockHands) idx + 1 else null,
-                    isPinched = isPinched,
-                    depthScale = depthScale,
-                    onClick = { onFingerClick(slot) },
-                    modifier = Modifier.offset {
-                        IntOffset(
-                            x = (norm.x * stageWidthPx - badgeHalfPx).roundToInt(),
-                            y = (norm.y * stageHeightPx - badgeHalfPx).roundToInt(),
-                        )
-                    },
-                )
-            }
-
-            // Centered Glowing Pill Between the Two Thumbs + Secondary Word Suggestion Chips.
-            val thumbMidX = ((animatedLeftThumbX + animatedRightThumbX) * 0.5f).coerceIn(0.35f, 0.65f)
-            val thumbMidY = ((animatedLeftThumbY + animatedRightThumbY) * 0.5f).coerceIn(0.56f, 0.76f)
-
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 14.dp, start = 16.dp, end = 16.dp)
-                    .offset {
-                        // Subtle spatial tracking drift following the midpoint between the two thumbs.
-                        val driftX = ((thumbMidX - 0.5f) * stageWidthPx * 0.35f).roundToInt()
-                        val driftY = ((thumbMidY - 0.72f) * stageHeightPx * 0.30f).roundToInt()
-                        IntOffset(driftX, driftY)
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ThumbCompletionPill(
-                    topWord = uiState.predictionState.topWord,
-                    isThumbsTouching = uiState.gestureUiState.thumbsTouching,
-                    onClick = onThumbPillClick,
+                Text(
+                    text = "Hand dominance",
+                    color = SpatialOnSurfaceVariant,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
                 )
-
-                val secondarySuggestions = uiState.predictionState.wordSuggestions
-                    .filter { it.isNotBlank() && !it.equals(uiState.predictionState.topWord, ignoreCase = true) }
-                    .take(4)
-
-                if (secondarySuggestions.isNotEmpty()) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        secondarySuggestions.forEach { word ->
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = Color(0x99192642),
-                                border = BorderStroke(1.dp, Color(0x4480D8FF)),
-                                modifier = Modifier.clickable { onSelectSuggestion(word) },
+                Surface(
+                    shape = CircleShape,
+                    color = SpatialSurfaceHigh,
+                    border = BorderStroke(1.dp, SpatialOutlineVariant.copy(alpha = 0.45f)),
+                ) {
+                    Row(modifier = Modifier.padding(3.dp)) {
+                        listOf(HandSide.RIGHT to "Right", HandSide.LEFT to "Left").forEach { (side, label) ->
+                            val selected = dominantHand == side
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (selected) SpatialPrimaryContainer else Color.Transparent)
+                                    .clickable { onSetDominantHand(side) }
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
                             ) {
                                 Text(
-                                    text = word,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = TextPrimary.copy(alpha = 0.9f),
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                    text = label,
+                                    color = if (selected) SpatialOnPrimaryContainer else SpatialOnSurfaceVariant,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
                                 )
                             }
                         }
@@ -913,473 +885,827 @@ private fun FingertipSpatialStage(
                 }
             }
         }
+
+        if (useMockHands) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = SpatialSurfaceHigh,
+                    border = BorderStroke(1.dp, SpatialOutlineVariant.copy(alpha = 0.5f)),
+                    modifier = Modifier.clickable(onClick = onResetMockPose),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = "Reset mock pose",
+                            tint = SpatialPrimary,
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Text(
+                            text = "Reset mock hands",
+                            color = SpatialOnSurfaceVariant,
+                            fontSize = 11.sp,
+                        )
+                    }
+                }
+            }
+        }
+    }
+    HorizontalDivider(color = SpatialOutlineVariant.copy(alpha = 0.35f), thickness = 1.dp)
+}
+
+/**
+ * Top Floating Context & Secondary Word Suggestions Pill Bar.
+ */
+@Composable
+private fun ContextSuggestionsBar(
+    uiState: KeyboardUiState,
+    onSelectSuggestion: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val secondarySuggestions = uiState.predictionState.wordSuggestions.drop(1).take(2)
+    val recentContext = uiState.previousWord?.let { prev ->
+        if (uiState.previousWord2 != null) "${uiState.previousWord2} $prev" else prev
+    }
+
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = SpatialSurfaceLow.copy(alpha = 0.84f),
+        border = BorderStroke(1.dp, SpatialOutlineVariant.copy(alpha = 0.50f)),
+        shadowElevation = 10.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            // Left: Active prefix pill + prior word context
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(
+                    text = if (recentContext != null) recentContext else "Active:",
+                    color = SpatialOnSurfaceVariant,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (uiState.activePrefix.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(SpatialPrimary.copy(alpha = 0.15f))
+                            .border(1.dp, SpatialPrimary.copy(alpha = 0.42f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = uiState.activePrefix,
+                            color = SpatialOnSurface,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .width(2.dp)
+                            .height(18.dp)
+                            .background(SpatialPrimaryContainer),
+                    )
+                } else {
+                    Text(
+                        text = "ready",
+                        color = SpatialPrimary.copy(alpha = 0.8f),
+                        fontSize = 13.sp,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                }
+            }
+
+            // Right: Secondary Word Suggestion Chips (e.g., today, tonight)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                secondarySuggestions.forEach { word ->
+                    Surface(
+                        shape = CircleShape,
+                        color = SpatialSurfaceHigh.copy(alpha = 0.72f),
+                        border = BorderStroke(1.dp, SpatialOutlineVariant.copy(alpha = 0.45f)),
+                        modifier = Modifier.clickable { onSelectSuggestion(word) },
+                    ) {
+                        Text(
+                            text = word,
+                            color = SpatialOnSurfaceVariant,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
+/**
+ * Windowless 8-Finger Predictive Arc with progressive center-out scale/opacity,
+ * 4-dot finger indicators, index flick-down cues, tether stems, fingertip anchor rings,
+ * and the warm amber centered Thumb-to-Thumb word completion pill.
+ */
 @Composable
-private fun FingertipLetterBadge(
-    letter: Char?,
-    shortLabel: String,
-    shortcutDigit: Int?,
-    isPinched: Boolean,
-    depthScale: Float,
-    onClick: () -> Unit,
+private fun PredictiveArcStage(
+    uiState: KeyboardUiState,
+    onFingerClick: (FingerSlot) -> Unit,
+    onThumbPillClick: () -> Unit,
+    onSpace: () -> Unit,
+    onBackspace: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pinchScale by animateFloatAsState(
-        targetValue = if (isPinched) 1.22f else 1.0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
-        label = "pinchScale",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (isPinched) PinchGoldBright else ElectricCyan.copy(alpha = 0.65f),
-        animationSpec = tween(140),
-        label = "badgeBorder",
-    )
-    val bgColor by animateColorAsState(
-        targetValue = if (isPinched) Color(0xEE5C3D05) else Color(0xD912203A),
-        animationSpec = tween(140),
-        label = "badgeBg",
-    )
-    val letterColor by animateColorAsState(
-        targetValue = if (isPinched) PinchGoldBright else TextPrimary,
-        animationSpec = tween(140),
-        label = "badgeLetter",
-    )
+    val activePinch = uiState.gestureUiState.activePinch
+    val thumbsTouching = uiState.gestureUiState.thumbsTouching
+    val letters = uiState.predictionState.fingerLetters
+    val topWord = uiState.predictionState.topWord
 
-    Box(
-        modifier = modifier
-            .size(64.dp)
-            .scale(pinchScale * depthScale),
+    BoxWithConstraints(
+        modifier = modifier.padding(vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        // Outer radiant halo when actively pinched.
-        if (isPinched) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(CircleShape)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                PinchGold.copy(alpha = 0.55f),
-                                PinchGold.copy(alpha = 0.0f),
+        val wideLayout = maxWidth >= 680.dp
+
+        if (wideLayout) {
+            // Exact Stitch horizontal panoramic arc: Left Hand | Center Amber Pill | Right Hand
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                // Left Hand Cluster (Pinky -> Ring -> Middle -> Index)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    LeftHandOrder.forEachIndexed { dotIndex, finger ->
+                        val slot = FingerSlot(HandSide.LEFT, finger)
+                        FingerArcKeycap(
+                            slot = slot,
+                            letter = letters[slot] ?: '?',
+                            dotIndex = dotIndex,
+                            isActivePinch = activePinch == slot,
+                            isCompact = false,
+                            flickLabel = if (finger == Finger.INDEX) "Backspace" else null,
+                            flickColor = SpatialSecondary,
+                            onFlickClick = if (finger == Finger.INDEX) onBackspace else null,
+                            onClick = { onFingerClick(slot) },
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(18.dp))
+
+                // Center Between Hands: Warm Amber Word Completion Pill
+                CenterAmberCompletionPill(
+                    topWord = topWord,
+                    thumbsTouching = thumbsTouching,
+                    onClick = onThumbPillClick,
+                    modifier = Modifier.padding(bottom = 42.dp),
+                )
+
+                Spacer(modifier = Modifier.width(18.dp))
+
+                // Right Hand Cluster (Index -> Middle -> Ring -> Pinky)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    RightHandOrder.forEachIndexed { dotIndex, finger ->
+                        val slot = FingerSlot(HandSide.RIGHT, finger)
+                        FingerArcKeycap(
+                            slot = slot,
+                            letter = letters[slot] ?: '?',
+                            dotIndex = dotIndex,
+                            isActivePinch = activePinch == slot,
+                            isCompact = false,
+                            flickLabel = if (finger == Finger.INDEX) "Space" else null,
+                            flickColor = SpatialPrimary,
+                            onFlickClick = if (finger == Finger.INDEX) onSpace else null,
+                            onClick = { onFingerClick(slot) },
+                        )
+                    }
+                }
+            }
+        } else {
+            // Compact portrait-phone responsive layout: Center Amber Pill above symmetrical 8-finger arc
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                CenterAmberCompletionPill(
+                    topWord = topWord,
+                    thumbsTouching = thumbsTouching,
+                    onClick = onThumbPillClick,
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        LeftHandOrder.forEachIndexed { dotIndex, finger ->
+                            val slot = FingerSlot(HandSide.LEFT, finger)
+                            FingerArcKeycap(
+                                slot = slot,
+                                letter = letters[slot] ?: '?',
+                                dotIndex = dotIndex,
+                                isActivePinch = activePinch == slot,
+                                isCompact = true,
+                                flickLabel = if (finger == Finger.INDEX) "Del" else null,
+                                flickColor = SpatialSecondary,
+                                onFlickClick = if (finger == Finger.INDEX) onBackspace else null,
+                                onClick = { onFingerClick(slot) },
+                            )
+                        }
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        RightHandOrder.forEachIndexed { dotIndex, finger ->
+                            val slot = FingerSlot(HandSide.RIGHT, finger)
+                            FingerArcKeycap(
+                                slot = slot,
+                                letter = letters[slot] ?: '?',
+                                dotIndex = dotIndex,
+                                isActivePinch = activePinch == slot,
+                                isCompact = true,
+                                flickLabel = if (finger == Finger.INDEX) "Spc" else null,
+                                flickColor = SpatialPrimary,
+                                onFlickClick = if (finger == Finger.INDEX) onSpace else null,
+                                onClick = { onFingerClick(slot) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Individual progressive-depth floating keycap matching the Stitch spec:
+ * - Index: largest, 100% opacity, cyan specular ring, 40sp display letter, flick-down pill.
+ * - Middle -> Ring -> Pinky: progressive step-down in scale, opacity, and natural hand arc Y offset.
+ * - Active pinch state: 80ms snap into solid Electric Cyan (`#22D3EE`) with soft radial halo.
+ */
+@Composable
+private fun FingerArcKeycap(
+    slot: FingerSlot,
+    letter: Char,
+    dotIndex: Int,
+    isActivePinch: Boolean,
+    isCompact: Boolean,
+    flickLabel: String?,
+    flickColor: Color,
+    onFlickClick: (() -> Unit)?,
+    onClick: () -> Unit,
+) {
+    val isIndex = slot.finger == Finger.INDEX
+
+    val cardWidth: Dp
+    val cardHeight: Dp
+    val letterSp: Int
+    val yOffset: Dp
+    val baseAlpha: Float
+    val cornerRadius: Dp
+    val stemHeight: Dp
+    val anchorSize: Dp
+
+    if (!isCompact) {
+        when (slot.finger) {
+            Finger.INDEX -> {
+                cardWidth = 84.dp; cardHeight = 100.dp; letterSp = 38; yOffset = 12.dp
+                baseAlpha = 1f; cornerRadius = 26.dp; stemHeight = 14.dp; anchorSize = 13.dp
+            }
+            Finger.MIDDLE -> {
+                cardWidth = 72.dp; cardHeight = 86.dp; letterSp = 32; yOffset = 0.dp
+                baseAlpha = 0.95f; cornerRadius = 24.dp; stemHeight = 20.dp; anchorSize = 12.dp
+            }
+            Finger.RING -> {
+                cardWidth = 60.dp; cardHeight = 74.dp; letterSp = 24; yOffset = 16.dp
+                baseAlpha = 0.86f; cornerRadius = 20.dp; stemHeight = 20.dp; anchorSize = 11.dp
+            }
+            Finger.PINKY -> {
+                cardWidth = 52.dp; cardHeight = 64.dp; letterSp = 22; yOffset = 38.dp
+                baseAlpha = 0.80f; cornerRadius = 18.dp; stemHeight = 18.dp; anchorSize = 10.dp
+            }
+        }
+    } else {
+        when (slot.finger) {
+            Finger.INDEX -> {
+                cardWidth = 48.dp; cardHeight = 62.dp; letterSp = 24; yOffset = 6.dp
+                baseAlpha = 1f; cornerRadius = 16.dp; stemHeight = 8.dp; anchorSize = 9.dp
+            }
+            Finger.MIDDLE -> {
+                cardWidth = 42.dp; cardHeight = 56.dp; letterSp = 20; yOffset = 0.dp
+                baseAlpha = 0.95f; cornerRadius = 14.dp; stemHeight = 10.dp; anchorSize = 8.dp
+            }
+            Finger.RING -> {
+                cardWidth = 38.dp; cardHeight = 50.dp; letterSp = 18; yOffset = 8.dp
+                baseAlpha = 0.86f; cornerRadius = 13.dp; stemHeight = 10.dp; anchorSize = 7.dp
+            }
+            Finger.PINKY -> {
+                cardWidth = 34.dp; cardHeight = 46.dp; letterSp = 16; yOffset = 20.dp
+                baseAlpha = 0.80f; cornerRadius = 12.dp; stemHeight = 8.dp; anchorSize = 7.dp
+            }
+        }
+    }
+
+    val pressScale by animateFloatAsState(
+        targetValue = if (isActivePinch) 0.94f else 1f,
+        animationSpec = tween(durationMillis = 80),
+        label = "pinchSnapScale",
+    )
+
+    val containerColor by animateColorAsState(
+        targetValue = when {
+            isActivePinch -> SpatialPrimaryContainer
+            isIndex -> SpatialSurfaceHighest.copy(alpha = 0.92f)
+            else -> SpatialSurfaceHigh.copy(alpha = 0.84f)
+        },
+        animationSpec = tween(durationMillis = 80),
+        label = "keycapFill",
+    )
+
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            isActivePinch -> SpatialPrimary
+            isIndex -> SpatialPrimary.copy(alpha = 0.72f)
+            else -> SpatialOutlineVariant.copy(alpha = 0.58f)
+        },
+        animationSpec = tween(durationMillis = 80),
+        label = "keycapBorder",
+    )
+
+    val contentColor = if (isActivePinch) SpatialOnPrimaryContainer else SpatialOnSurface
+
+    Column(
+        modifier = Modifier
+            .offset(y = yOffset)
+            .alpha(if (isActivePinch) 1f else baseAlpha),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(if (isCompact) 3.dp else 5.dp),
+    ) {
+        // Outer glow halo box for active pinch or index focus ring
+        Box(contentAlignment = Alignment.Center) {
+            if (isActivePinch) {
+                Box(
+                    modifier = Modifier
+                        .size(width = cardWidth + 14.dp, height = cardHeight + 14.dp)
+                        .clip(RoundedCornerShape(cornerRadius + 6.dp))
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    SpatialPrimaryContainer.copy(alpha = 0.45f),
+                                    SpatialPrimary.copy(alpha = 0.12f),
+                                    Color.Transparent,
+                                ),
                             ),
                         ),
-                    ),
-            )
+                )
+            } else if (isIndex) {
+                Box(
+                    modifier = Modifier
+                        .size(width = cardWidth + 8.dp, height = cardHeight + 8.dp)
+                        .clip(RoundedCornerShape(cornerRadius + 3.dp))
+                        .border(2.dp, SpatialPrimary.copy(alpha = 0.22f), RoundedCornerShape(cornerRadius + 3.dp)),
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(cornerRadius),
+                color = containerColor,
+                border = BorderStroke(if (isIndex || isActivePinch) 2.dp else 1.dp, borderColor),
+                shadowElevation = if (isIndex || isActivePinch) 14.dp else 8.dp,
+                modifier = Modifier
+                    .scale(pressScale)
+                    .size(width = cardWidth, height = cardHeight)
+                    .clickable(onClick = onClick),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = letter.uppercaseChar().toString(),
+                        color = contentColor,
+                        fontSize = letterSp.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = (letterSp + 2).sp,
+                    )
+                    Spacer(modifier = Modifier.height(if (isCompact) 3.dp else 6.dp))
+                    // 4-dot finger position indicator (exact Stitch detail)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(if (isCompact) 2.dp else 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        for (i in 0 until 4) {
+                            val activeDot = i == dotIndex
+                            val dotSize = when {
+                                activeDot && isIndex && !isCompact -> 7.dp
+                                activeDot && !isCompact -> 6.dp
+                                activeDot -> 5.dp
+                                else -> if (isCompact) 3.dp else 4.dp
+                            }
+                            val dotColor = when {
+                                isActivePinch && activeDot -> SpatialOnPrimaryContainer
+                                isActivePinch -> SpatialOnPrimaryContainer.copy(alpha = 0.35f)
+                                activeDot -> SpatialPrimary
+                                else -> SpatialOutline.copy(alpha = 0.45f)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(dotSize)
+                                    .clip(CircleShape)
+                                    .background(dotColor),
+                            )
+                        }
+                    }
+                }
+            }
         }
 
-        Surface(
-            shape = CircleShape,
-            color = bgColor,
-            border = BorderStroke(if (isPinched) 2.5.dp else 1.5.dp, borderColor),
-            shadowElevation = if (isPinched) 14.dp else 6.dp,
-            modifier = Modifier
-                .size(56.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onClick),
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                Text(
-                    text = letter?.uppercaseChar()?.toString() ?: "·",
-                    color = letterColor,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.align(Alignment.Center),
-                )
-
-                Text(
-                    text = shortLabel,
-                    color = if (isPinched) PinchGoldBright else TextSecondary,
-                    fontSize = 8.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 3.dp),
-                )
-
-                if (shortcutDigit != null) {
+        // Index Flick-Down Gesture Cue Pill ("⌄ Backspace" / "⌄ Space")
+        if (flickLabel != null && onFlickClick != null) {
+            Surface(
+                shape = CircleShape,
+                color = SpatialSurfaceLow.copy(alpha = 0.85f),
+                border = BorderStroke(1.dp, SpatialOutlineVariant.copy(alpha = 0.45f)),
+                modifier = Modifier.clickable(onClick = onFlickClick),
+            ) {
+                Row(
+                    modifier = Modifier.padding(
+                        horizontal = if (isCompact) 5.dp else 9.dp,
+                        vertical = 2.dp,
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = flickLabel,
+                        tint = flickColor,
+                        modifier = Modifier.size(if (isCompact) 11.dp else 13.dp),
+                    )
                     Text(
-                        text = shortcutDigit.toString(),
-                        color = ElectricCyan.copy(alpha = 0.75f),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 4.dp, end = 8.dp),
+                        text = flickLabel,
+                        color = SpatialOnSurfaceVariant,
+                        fontSize = if (isCompact) 9.sp else 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 1,
                     )
                 }
             }
         }
+
+        // Vertical Cyan Tether Stem
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .height(stemHeight)
+                .background(
+                    SpatialPrimary.copy(
+                        alpha = when {
+                            isActivePinch -> 1f
+                            isIndex -> 0.78f
+                            else -> 0.55f
+                        },
+                    ),
+                ),
+        )
+
+        // Fingertip Anchor Ring
+        Box(
+            modifier = Modifier
+                .size(if (isActivePinch) anchorSize + 2.dp else anchorSize)
+                .clip(CircleShape)
+                .background(
+                    if (isActivePinch) SpatialPrimaryContainer else SpatialPrimary.copy(alpha = 0.25f),
+                )
+                .border(
+                    width = 2.dp,
+                    color = if (isActivePinch || isIndex) SpatialPrimary else SpatialPrimary.copy(alpha = 0.72f),
+                    shape = CircleShape,
+                ),
+        )
     }
 }
 
+/**
+ * Center Warm Amber Word Completion Pill flanked by amber anchor nodes + sub-pill cue.
+ */
 @Composable
-private fun ThumbCompletionPill(
+private fun CenterAmberCompletionPill(
     topWord: String?,
-    isThumbsTouching: Boolean,
+    thumbsTouching: Boolean,
     onClick: () -> Unit,
-) {
-    val pillScale by animateFloatAsState(
-        targetValue = if (isThumbsTouching) 1.12f else 1.0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
-        label = "thumbPillScale",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (isThumbsTouching) PinchGoldBright else ElectricCyan.copy(alpha = 0.7f),
-        animationSpec = tween(150),
-        label = "thumbPillBorder",
-    )
-    val fillBrush = if (isThumbsTouching) {
-        Brush.horizontalGradient(listOf(Color(0xEE664308), Color(0xEE8A5B0B)))
-    } else {
-        Brush.horizontalGradient(listOf(Color(0xE614284D), Color(0xE6221F4B)))
-    }
-
-    Box(
-        modifier = Modifier
-            .scale(pillScale)
-            .clip(RoundedCornerShape(50))
-            .background(fillBrush)
-            .border(
-                width = if (isThumbsTouching) 2.5.dp else 1.5.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(50),
-            )
-            .clickable(enabled = topWord != null, onClick = onClick)
-            .padding(horizontal = 28.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = topWord ?: "Ready",
-                color = if (isThumbsTouching) PinchGoldBright else TextPrimary,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.5.sp,
-            )
-            Text(
-                text = "Tap Thumbs to Complete",
-                color = if (isThumbsTouching) PinchGoldBright else ElectricCyan.copy(alpha = 0.85f),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-            )
-        }
-    }
-}
-
-@Composable
-private fun BottomControlDock(
-    uiState: KeyboardUiState,
-    isSimulatorExpanded: Boolean,
-    onToggleSimulatorExpanded: () -> Unit,
-    onToggleQwerty: () -> Unit,
-    onFingerClick: (FingerSlot) -> Unit,
-    onSimulateThumbTap: () -> Unit,
-    onSimulateRightIndexFlick: () -> Unit,
-    onSimulateLeftIndexFlick: () -> Unit,
-    onResetMockPose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    val displayWord = topWord ?: "ready"
+    val pillScale by animateFloatAsState(
+        targetValue = if (thumbsTouching) 0.95f else 1f,
+        animationSpec = tween(durationMillis = 80),
+        label = "thumbPillScale",
+    )
+
+    Column(
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
-        color = GlassSurface,
-        border = BorderStroke(1.dp, GlassBorder),
-        shadowElevation = 6.dp,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            // Primary action bar with translucent "ABC" QWERTY fallback toggle button.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = if (uiState.isFallbackQwertyOpen) {
-                        ElectricCyan.copy(alpha = 0.25f)
-                    } else {
-                        Color(0x771E2E4D)
-                    },
-                    border = BorderStroke(
-                        1.dp,
-                        if (uiState.isFallbackQwertyOpen) ElectricCyan else GlassBorder,
-                    ),
-                    modifier = Modifier.clickable(onClick = onToggleQwerty),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Keyboard,
-                            contentDescription = "Toggle QWERTY fallback",
-                            tint = ElectricCyan,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = if (uiState.isFallbackQwertyOpen) "8-Finger Mode" else "ABC",
-                            color = TextPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp,
-                        )
-                    }
-                }
-
-                Text(
-                    text = "Pinch finger = Letter  •  Thumbs = Complete  •  Index ↓ = Space / Bksp",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp),
-                )
-
-                if (uiState.useMockHands) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = GlassSurfaceLight,
-                        modifier = Modifier.clickable(onClick = onToggleSimulatorExpanded),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.PanTool,
-                                contentDescription = "Toggle Mock Simulator",
-                                tint = StatusAmber,
-                                modifier = Modifier.size(15.dp),
-                            )
-                            Text(
-                                text = "Simulator",
-                                color = TextPrimary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                            )
-                            Icon(
-                                imageVector = if (isSimulatorExpanded) {
-                                    Icons.Rounded.ExpandLess
-                                } else {
-                                    Icons.Rounded.ExpandMore
-                                },
-                                contentDescription = null,
-                                tint = TextSecondary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Collapsible Mock Hand Simulator bar (shown in Mock mode).
-            AnimatedVisibility(visible = uiState.useMockHands && isSimulatorExpanded) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    // Row of 8 finger pinch triggers.
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        MockHandInputController.VISUAL_FINGER_ORDER.forEachIndexed { idx, slot ->
-                            val ch = uiState.predictionState.fingerLetters[slot]?.uppercaseChar() ?: '·'
-                            val active = uiState.gestureUiState.activePinch == slot
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (active) Color(0xCC664308) else Color(0x9916223A),
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (active) PinchGoldBright else Color(0x447DD3FC),
-                                ),
-                                modifier = Modifier.clickable { onFingerClick(slot) },
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                ) {
-                                    Text(
-                                        text = "${idx + 1}:${slot.shortTag()}",
-                                        fontSize = 10.sp,
-                                        color = TextSecondary,
-                                    )
-                                    Text(
-                                        text = ch.toString(),
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (active) PinchGoldBright else ElectricCyan,
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // Row of gesture triggers (Thumb Tap, R-Index Flick Space, L-Index Flick Backspace, Reset).
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SimulatorActionChip(
-                            label = "Thumb Tap (Complete)",
-                            icon = Icons.Rounded.TouchApp,
-                            accent = PinchGold,
-                            onClick = onSimulateThumbTap,
-                        )
-                        SimulatorActionChip(
-                            label = "R-Index Flick (Space)",
-                            icon = Icons.Rounded.SpaceBar,
-                            accent = ElectricCyan,
-                            onClick = onSimulateRightIndexFlick,
-                        )
-                        SimulatorActionChip(
-                            label = "L-Index Flick (Backspace)",
-                            icon = Icons.Rounded.DeleteOutline,
-                            accent = SoftViolet,
-                            onClick = onSimulateLeftIndexFlick,
-                        )
-                        SimulatorActionChip(
-                            label = "Reset Pose",
-                            icon = Icons.Rounded.Refresh,
-                            accent = TextSecondary,
-                            onClick = onResetMockPose,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SimulatorActionChip(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    accent: Color,
-    onClick: () -> Unit,
-) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = Color(0xAA17243D),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.5f)),
-        modifier = Modifier.clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = accent,
-                modifier = Modifier.size(15.dp),
+            // Left amber tether dot + connector
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(SpatialTertiary.copy(alpha = 0.75f)),
             )
+            Box(
+                modifier = Modifier
+                    .width(14.dp)
+                    .height(1.dp)
+                    .background(SpatialTertiary.copy(alpha = 0.55f)),
+            )
+
+            // Glowing Amber Completion Pill
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(
+                            SpatialTertiaryContainer.copy(alpha = if (thumbsTouching) 0.42f else 0.24f),
+                        )
+                        .padding(4.dp),
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = if (thumbsTouching) SpatialTertiary else SpatialTertiaryContainer,
+                        border = BorderStroke(1.dp, SpatialTertiary.copy(alpha = 0.78f)),
+                        shadowElevation = 14.dp,
+                        modifier = Modifier
+                            .scale(pillScale)
+                            .clickable(enabled = topWord != null, onClick = onClick),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.TouchApp,
+                                contentDescription = "Complete word",
+                                tint = SpatialOnTertiaryContainer,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = displayWord,
+                                color = SpatialOnTertiaryContainer,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Right amber connector + tether dot
+            Box(
+                modifier = Modifier
+                    .width(14.dp)
+                    .height(1.dp)
+                    .background(SpatialTertiary.copy(alpha = 0.55f)),
+            )
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(SpatialTertiary.copy(alpha = 0.75f)),
+            )
+        }
+
+        // Sub-pill gesture cue
+        Surface(
+            shape = CircleShape,
+            color = SpatialSurfaceLow.copy(alpha = 0.84f),
+            border = BorderStroke(1.dp, SpatialTertiary.copy(alpha = 0.42f)),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PanTool,
+                    contentDescription = null,
+                    tint = SpatialTertiary,
+                    modifier = Modifier.size(12.dp),
+                )
+                Text(
+                    text = "Tap Thumbs",
+                    color = SpatialTertiary,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Bottom Center Gap Controls: System Keyboard (ABC QWERTY) & 123 Symbol Toggle.
+ */
+@Composable
+private fun BottomModeControls(
+    isQwertyOpen: Boolean,
+    isSymbolsOpen: Boolean,
+    onToggleQwerty: () -> Unit,
+    onToggleSymbols: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = if (isQwertyOpen) {
+                SpatialPrimaryContainer.copy(alpha = 0.22f)
+            } else {
+                SpatialSurfaceHigh.copy(alpha = 0.86f)
+            },
+            border = BorderStroke(
+                1.dp,
+                if (isQwertyOpen) SpatialPrimary.copy(alpha = 0.7f) else SpatialOutlineVariant.copy(alpha = 0.60f),
+            ),
+            shadowElevation = 10.dp,
+            modifier = Modifier.clickable(onClick = onToggleQwerty),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Keyboard,
+                    contentDescription = null,
+                    tint = SpatialPrimary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = if (isQwertyOpen) "8-Finger Mode" else "ABC Keyboard",
+                    color = SpatialOnSurface,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                    contentDescription = null,
+                    tint = SpatialOnSurfaceVariant,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+
+        Surface(
+            shape = CircleShape,
+            color = if (isSymbolsOpen) {
+                SpatialPrimaryContainer.copy(alpha = 0.22f)
+            } else {
+                SpatialSurfaceHigh.copy(alpha = 0.86f)
+            },
+            border = BorderStroke(
+                1.dp,
+                if (isSymbolsOpen) SpatialPrimary.copy(alpha = 0.7f) else SpatialOutlineVariant.copy(alpha = 0.55f),
+            ),
+            shadowElevation = 10.dp,
+            modifier = Modifier.clickable(onClick = onToggleSymbols),
+        ) {
             Text(
-                text = label,
-                color = TextPrimary,
-                fontSize = 12.sp,
+                text = if (isSymbolsOpen) "8-Finger" else "123",
+                color = if (isSymbolsOpen) SpatialPrimary else SpatialOnSurfaceVariant,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             )
         }
     }
 }
 
+/**
+ * Compact dark frosted-glass QWERTY (`ABC`) or Numbers/Symbols (`123`) fallback panel.
+ */
 @Composable
-private fun FallbackQwertyCard(
+private fun FallbackGridCard(
+    isSymbols: Boolean,
     onCharSelected: (Char) -> Unit,
     onSpace: () -> Unit,
     onBackspace: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val rows = if (isSymbols) SymbolRows else QwertyRows
+    val title = if (isSymbols) "123 Numbers & Symbols" else "ABC Fallback · Auto-closes on tap"
+
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(26.dp),
-        color = Color(0xF0101A2F),
-        border = BorderStroke(1.5.dp, ElectricCyan.copy(alpha = 0.6f)),
-        shadowElevation = 18.dp,
+        shape = RoundedCornerShape(28.dp),
+        color = SpatialSurfaceLow.copy(alpha = 0.94f),
+        border = BorderStroke(1.dp, SpatialPrimary.copy(alpha = 0.42f)),
+        shadowElevation = 16.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column {
-                    Text(
-                        text = "QWERTY FALLBACK",
-                        color = ElectricCyan,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        letterSpacing = 1.2.sp,
-                    )
-                    Text(
-                        text = "Tap any letter to insert & return to 8-finger mode",
-                        color = TextSecondary,
-                        fontSize = 11.sp,
-                    )
-                }
-                IconButton(onClick = onClose) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close QWERTY",
-                        tint = TextPrimary,
-                    )
+                Text(
+                    text = title,
+                    color = SpatialPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = SpatialSurfaceHigh,
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clickable(onClick = onClose),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close fallback panel",
+                            tint = SpatialOnSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
             }
 
-            QwertyRows.forEach { row ->
+            rows.forEach { rowChars ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
                 ) {
-                    row.forEach { ch ->
+                    rowChars.forEach { ch ->
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = Color(0xCC1B2B4B),
-                            border = BorderStroke(1.dp, Color(0x4480D8FF)),
+                            shape = RoundedCornerShape(12.dp),
+                            color = SpatialSurfaceHigh.copy(alpha = 0.9f),
+                            border = BorderStroke(1.dp, SpatialOutlineVariant.copy(alpha = 0.5f)),
                             modifier = Modifier
-                                .weight(1f, fill = false)
-                                .widthIn(min = 32.dp, max = 56.dp)
+                                .weight(1f)
                                 .height(44.dp)
                                 .clickable { onCharSelected(ch) },
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
-                                    text = ch.uppercaseChar().toString(),
-                                    color = TextPrimary,
-                                    fontWeight = FontWeight.SemiBold,
+                                    text = if (isSymbols) ch.toString() else ch.uppercaseChar().toString(),
+                                    color = SpatialOnSurface,
                                     fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
                                 )
                             }
                         }
@@ -1389,79 +1715,68 @@ private fun FallbackQwertyCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedButton(
-                    onClick = onSpace,
-                    border = BorderStroke(1.dp, GlassBorder),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
+                Surface(
+                    shape = CircleShape,
+                    color = SpatialSurfaceHigh,
+                    border = BorderStroke(1.dp, SpatialOutlineVariant.copy(alpha = 0.5f)),
                     modifier = Modifier
-                        .width(180.dp)
-                        .height(38.dp),
+                        .weight(2f)
+                        .height(40.dp)
+                        .clickable(onClick = onSpace),
                 ) {
-                    Text("Space", fontSize = 13.sp)
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SpaceBar,
+                            contentDescription = "Space",
+                            tint = SpatialPrimary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Space",
+                            color = SpatialOnSurface,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
                 }
-                OutlinedButton(
-                    onClick = onBackspace,
-                    border = BorderStroke(1.dp, SoftViolet.copy(alpha = 0.6f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
-                    modifier = Modifier.height(38.dp),
+
+                Surface(
+                    shape = CircleShape,
+                    color = SpatialSurfaceHigh,
+                    border = BorderStroke(1.dp, SpatialOutlineVariant.copy(alpha = 0.5f)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(40.dp)
+                        .clickable(onClick = onBackspace),
                 ) {
-                    Text("Backspace", fontSize = 13.sp)
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.Backspace,
+                            contentDescription = "Backspace",
+                            tint = SpatialSecondary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Del",
+                            color = SpatialOnSurface,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
                 }
             }
         }
     }
-}
-
-private fun BothHandsFrame?.fingertipPosition(slot: FingerSlot): Vec3? {
-    if (this == null) return null
-    val hand = when (slot.hand) {
-        HandSide.LEFT -> left
-        HandSide.RIGHT -> right
-    }
-    return hand?.fingerTips?.get(slot.finger)
-}
-
-/**
- * Projects a 3D OpenXR fingertip coordinate (meters relative to head) into normalized `[0, 1]`
- * coordinates inside the spatial fingertip HUD stage.
- */
-private fun projectTipToNormalized(pos: Vec3, liftAboveTip: Boolean): Offset {
-    val normX = ((pos.x + 0.28f) / 0.56f).coerceIn(0.07f, 0.93f)
-    val baseNormY = ((-0.05f - pos.y) / 0.22f).coerceIn(0.14f, 0.80f)
-    val liftedY = if (liftAboveTip) (baseNormY - 0.06f).coerceIn(0.13f, 0.68f) else baseNormY
-    return Offset(normX, liftedY)
-}
-
-private fun depthToScale(zMeters: Float): Float {
-    // Closer hands (less negative z) scale slightly larger for subtle 3D parallax feedback.
-    val normalizedDepth = ((-0.42f - zMeters) * 0.6f)
-    return (1.0f - normalizedDepth).coerceIn(0.88f, 1.12f)
-}
-
-private fun fallbackNormalizedFingerPos(slot: FingerSlot): Offset = when (slot.hand) {
-    HandSide.LEFT -> when (slot.finger) {
-        Finger.PINKY -> Offset(0.11f, 0.42f)
-        Finger.RING -> Offset(0.20f, 0.30f)
-        Finger.MIDDLE -> Offset(0.29f, 0.24f)
-        Finger.INDEX -> Offset(0.38f, 0.33f)
-    }
-    HandSide.RIGHT -> when (slot.finger) {
-        Finger.INDEX -> Offset(0.62f, 0.33f)
-        Finger.MIDDLE -> Offset(0.71f, 0.24f)
-        Finger.RING -> Offset(0.80f, 0.30f)
-        Finger.PINKY -> Offset(0.89f, 0.42f)
-    }
-}
-
-private fun FingerSlot.shortTag(): String {
-    val side = if (hand == HandSide.LEFT) "L" else "R"
-    val fingerName = when (finger) {
-        Finger.INDEX -> "Idx"
-        Finger.MIDDLE -> "Mid"
-        Finger.RING -> "Rng"
-        Finger.PINKY -> "Pnk"
-    }
-    return "$side-$fingerName"
 }

@@ -390,23 +390,22 @@ class PredictiveFingerInputMethodService : InputMethodService() {
         topWordPillView?.let { pill ->
             val hasWord = !topWord.isNullOrEmpty()
             val prefixTag = actionHandler.activePrefix.takeIf { it.isNotEmpty() }?.let { "[$it]  " } ?: ""
-            pill.text = if (hasWord) "$prefixTag$topWord  ↵" else "${prefixTag}No suggestion"
+            pill.text = if (hasWord) "$prefixTag$topWord" else "${prefixTag}No suggestion"
             pill.isEnabled = hasWord
             val isThumbHighlight = gesture.thumbsTouching && hasWord
             pill.background = roundedDrawable(
                 fillColor = when {
-                    isThumbHighlight -> COLOR_ACCENT_CYAN
-                    hasWord -> COLOR_PILL_BG
+                    isThumbHighlight -> COLOR_AMBER_LIGHT
+                    hasWord -> COLOR_AMBER_PILL
                     else -> COLOR_PILL_DISABLED_BG
                 },
-                strokeColor = if (hasWord) COLOR_ACCENT_CYAN else COLOR_KEY_STROKE,
+                strokeColor = if (hasWord) COLOR_AMBER_LIGHT else COLOR_KEY_STROKE,
                 strokeWidthPx = dp(if (isThumbHighlight) 2 else 1),
-                cornerRadiusPx = dp(14).toFloat(),
+                cornerRadiusPx = dp(20).toFloat(),
             )
             pill.setTextColor(
                 when {
-                    isThumbHighlight -> COLOR_DARK_TEXT
-                    hasWord -> COLOR_TEXT_PRIMARY
+                    hasWord -> COLOR_AMBER_TEXT
                     else -> COLOR_TEXT_MUTED
                 },
             )
@@ -417,14 +416,29 @@ class PredictiveFingerInputMethodService : InputMethodService() {
             holder.boundChar = ch
             holder.letterView.text = ch?.uppercaseChar()?.toString() ?: "·"
             val isPinched = gesture.activePinch == slot
+            val isIndex = slot.finger == Finger.INDEX
             holder.container.background = roundedDrawable(
-                fillColor = if (isPinched) COLOR_ACCENT_CYAN else COLOR_KEY_BG,
-                strokeColor = if (isPinched) COLOR_ACCENT_GLOW else COLOR_KEY_STROKE,
-                strokeWidthPx = dp(if (isPinched) 2 else 1),
-                cornerRadiusPx = dp(12).toFloat(),
+                fillColor = when {
+                    isPinched -> COLOR_ACCENT_CYAN
+                    isIndex -> COLOR_INDEX_KEY_BG
+                    else -> COLOR_KEY_BG
+                },
+                strokeColor = when {
+                    isPinched -> COLOR_ACCENT_GLOW
+                    isIndex -> COLOR_ACCENT_GLOW
+                    else -> COLOR_KEY_STROKE
+                },
+                strokeWidthPx = dp(if (isPinched || isIndex) 2 else 1),
+                cornerRadiusPx = dp(16).toFloat(),
             )
             holder.letterView.setTextColor(if (isPinched) COLOR_DARK_TEXT else COLOR_TEXT_PRIMARY)
-            holder.labelView.setTextColor(if (isPinched) COLOR_DARK_TEXT else COLOR_TEXT_MUTED)
+            holder.labelView.setTextColor(
+                when {
+                    isPinched -> COLOR_DARK_TEXT
+                    isIndex -> COLOR_ACCENT_GLOW
+                    else -> COLOR_TEXT_MUTED
+                },
+            )
         }
     }
 
@@ -799,22 +813,25 @@ class PredictiveFingerInputMethodService : InputMethodService() {
             "zxcvbnm".toList(),
         )
 
-        val COLOR_SURFACE_BG = Color.parseColor("#111722")
-        val COLOR_BANNER_BG = Color.parseColor("#1A2333")
-        val COLOR_KEY_BG = Color.parseColor("#1E293B")
-        val COLOR_CONTROL_BG = Color.parseColor("#253349")
-        val COLOR_PILL_BG = Color.parseColor("#17344A")
-        val COLOR_PILL_DISABLED_BG = Color.parseColor("#182130")
-        val COLOR_KEY_STROKE = Color.parseColor("#334155")
-        val COLOR_DIVIDER = Color.parseColor("#475569")
-        val COLOR_ACCENT_CYAN = Color.parseColor("#38BDF8")
-        val COLOR_ACCENT_GLOW = Color.parseColor("#BAE6FD")
-        val COLOR_LIVE_GREEN = Color.parseColor("#22C55E")
-        val COLOR_LIVE_TEXT = Color.parseColor("#BBF7D0")
-        val COLOR_FALLBACK_AMBER = Color.parseColor("#F59E0B")
-        val COLOR_FALLBACK_TEXT = Color.parseColor("#FDE68A")
-        val COLOR_TEXT_PRIMARY = Color.parseColor("#F8FAFC")
-        val COLOR_TEXT_MUTED = Color.parseColor("#94A3B8")
-        val COLOR_DARK_TEXT = Color.parseColor("#0F172A")
+        val COLOR_SURFACE_BG = Color.parseColor("#0F131C")
+        val COLOR_BANNER_BG = Color.parseColor("#181C24")
+        val COLOR_KEY_BG = Color.parseColor("#262A33")
+        val COLOR_INDEX_KEY_BG = Color.parseColor("#31353E")
+        val COLOR_CONTROL_BG = Color.parseColor("#262A33")
+        val COLOR_AMBER_PILL = Color.parseColor("#FFB147")
+        val COLOR_AMBER_LIGHT = Color.parseColor("#FFD6A7")
+        val COLOR_AMBER_TEXT = Color.parseColor("#704500")
+        val COLOR_PILL_DISABLED_BG = Color.parseColor("#181C24")
+        val COLOR_KEY_STROKE = Color.parseColor("#3C494C")
+        val COLOR_DIVIDER = Color.parseColor("#3C494C")
+        val COLOR_ACCENT_CYAN = Color.parseColor("#22D3EE")
+        val COLOR_ACCENT_GLOW = Color.parseColor("#8AEBFF")
+        val COLOR_LIVE_GREEN = Color.parseColor("#22D3EE")
+        val COLOR_LIVE_TEXT = Color.parseColor("#8AEBFF")
+        val COLOR_FALLBACK_AMBER = Color.parseColor("#FFB147")
+        val COLOR_FALLBACK_TEXT = Color.parseColor("#FFD6A7")
+        val COLOR_TEXT_PRIMARY = Color.parseColor("#DFE2EE")
+        val COLOR_TEXT_MUTED = Color.parseColor("#BBC9CD")
+        val COLOR_DARK_TEXT = Color.parseColor("#005763")
     }
 }

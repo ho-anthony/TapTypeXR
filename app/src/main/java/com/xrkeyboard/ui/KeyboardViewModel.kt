@@ -7,7 +7,9 @@ import androidx.xr.runtime.Session
 import com.xrkeyboard.R
 import com.xrkeyboard.domain.gesture.PinchGestureStateMachine
 import com.xrkeyboard.domain.model.BothHandsFrame
+import com.xrkeyboard.domain.model.FingerSlot
 import com.xrkeyboard.domain.model.GestureUiState
+import com.xrkeyboard.domain.model.HandSide
 import com.xrkeyboard.domain.model.KeyAction
 import com.xrkeyboard.domain.model.PredictionState
 import com.xrkeyboard.domain.prediction.NeuralHybridPredictionEngine
@@ -47,6 +49,9 @@ data class KeyboardUiState(
     ),
     val latestHandsFrame: BothHandsFrame? = null,
     val isFallbackQwertyOpen: Boolean = false,
+    val isSymbolsOpen: Boolean = false,
+    val pinchSensitivity: Int = 3,
+    val dominantHand: HandSide = HandSide.RIGHT,
     val useMockHands: Boolean = true,
     val trackingStatus: HandTrackingStatus = HandTrackingStatus.Idle,
 )
@@ -59,7 +64,8 @@ data class KeyboardUiState(
 class KeyboardViewModel(application: Application) : AndroidViewModel(application) {
 
     private val handTrackingRepository = HandTrackingRepository()
-    private val gestureStateMachine = PinchGestureStateMachine()
+    @Volatile
+    private var gestureStateMachine = PinchGestureStateMachine()
     private val predictionGeneration = AtomicLong(0L)
 
     @Volatile
@@ -238,7 +244,68 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggleFallbackQwerty() {
-        _uiState.update { it.copy(isFallbackQwertyOpen = !it.isFallbackQwertyOpen) }
+        _uiState.update {
+            val open = !it.isFallbackQwertyOpen
+            it.copy(
+                isFallbackQwertyOpen = open,
+                isSymbolsOpen = if (open) false else it.isSymbolsOpen,
+            )
+        }
+    }
+
+    fun toggleSymbols() {
+        _uiState.update {
+            val open = !it.isSymbolsOpen
+            it.copy(
+                isSymbolsOpen = open,
+                isFallbackQwertyOpen = if (open) false else it.isFallbackQwertyOpen,
+            )
+        }
+    }
+
+    fun onSymbolChar(char: Char) {
+        applyKeyAction(action = KeyAction.CharInput(char))
+    }
+
+    fun setPinchSensitivity(level: Int) {
+        val clamped = level.coerceIn(1, 5)
+        // Level 3 = exact spec defaults (2.0 cm start / 3.0 cm release); Level 1 = lighter, Level 5 = firmer.
+        val delta = (3 - clamped) * 0.002f
+        val startDist = (PinchGestureStateMachine.PINCH_START_DISTANCE_M + delta).coerceIn(0.014f, 0.026f)
+        val releaseDist = startDist + 0.010f
+        gestureStateMachine = PinchGestureStateMachine(
+            pinchStartDistanceM = startDist,
+            pinchReleaseDistanceM = releaseDist,
+        )
+        _uiState.update {
+            it.copy(
+                pinchSensitivity = clamped,
+                gestureUiState = gestureStateMachine.uiState,
+            )
+        }
+    }
+
+    fun setDominantHand(side: HandSide) {
+        val currentSide = _uiState.value.dominantHand
+        if (currentSide == side) return
+        _uiState.update { current ->
+            current.copy(
+                dominantHand = side,
+                predictionState = mirrorFingerSlots(current.predictionState),
+            )
+        }
+    }
+
+    private fun applyDominantHand(state: PredictionState): PredictionState =
+        if (_uiState.value.dominantHand == HandSide.LEFT) mirrorFingerSlots(state) else state
+
+    private fun mirrorFingerSlots(state: PredictionState): PredictionState {
+        val mirrored = LinkedHashMap<FingerSlot, Char>(state.fingerLetters.size)
+        for ((slot, ch) in state.fingerLetters) {
+            val opposite = if (slot.hand == HandSide.RIGHT) HandSide.LEFT else HandSide.RIGHT
+            mirrored[FingerSlot(opposite, slot.finger)] = ch
+        }
+        return state.copy(fingerLetters = mirrored)
     }
 
     fun clearDraft() {
@@ -355,11 +422,13 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
     ) {
         val gen = predictionGeneration.incrementAndGet()
         viewModelScope.launch(Dispatchers.Default) {
-            val pred = predictionEngine.predict(
-                prefix = prefix,
-                previousWord = previousWord,
-                previousWord2 = previousWord2,
-                isSentenceStart = isSentenceStart,
+            val pred = applyDominantHand(
+                predictionEngine.predict(
+                    prefix = prefix,
+                    previousWord = previousWord,
+                    previousWord2 = previousWord2,
+                    isSentenceStart = isSentenceStart,
+                ),
             )
             if (predictionGeneration.get() == gen) {
                 _uiState.update { it.copy(predictionState = pred) }
@@ -384,11 +453,13 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
                 previousWord2 = committedPrev2,
                 isSentenceStart = committedPrev1 == null,
             )
-            val pred = predictionEngine.predict(
-                prefix = nextPrefix,
-                previousWord = nextPrev1,
-                previousWord2 = nextPrev2,
-                isSentenceStart = isSentenceStart,
+            val pred = applyDominantHand(
+                predictionEngine.predict(
+                    prefix = nextPrefix,
+                    previousWord = nextPrev1,
+                    previousWord2 = nextPrev2,
+                    isSentenceStart = isSentenceStart,
+                ),
             )
             if (predictionGeneration.get() == gen) {
                 _uiState.update { it.copy(predictionState = pred) }
