@@ -63,9 +63,14 @@ data class KeyboardUiState(
  */
 class KeyboardViewModel(application: Application) : AndroidViewModel(application) {
 
+    private val initialSensitivity = TapTypePreferences.getPinchSensitivity(application)
+    private val initialDominantHand = TapTypePreferences.getDominantHand(application)
+
     private val handTrackingRepository = HandTrackingRepository()
     @Volatile
-    private var gestureStateMachine = PinchGestureStateMachine()
+    private var gestureStateMachine = TapTypePreferences.pinchThresholdsForLevel(initialSensitivity).let { (s, r) ->
+        PinchGestureStateMachine(pinchStartDistanceM = s, pinchReleaseDistanceM = r)
+    }
     private val predictionGeneration = AtomicLong(0L)
 
     @Volatile
@@ -86,8 +91,10 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
                 previousWord = null,
                 previousWord2 = null,
                 isSentenceStart = true,
-            ),
+            ).let { if (initialDominantHand == HandSide.LEFT) mirrorFingerSlots(it) else it },
             latestHandsFrame = mockController.frames.value,
+            pinchSensitivity = initialSensitivity,
+            dominantHand = initialDominantHand,
             useMockHands = true,
             trackingStatus = HandTrackingStatus.Idle,
         ),
@@ -269,10 +276,8 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
 
     fun setPinchSensitivity(level: Int) {
         val clamped = level.coerceIn(1, 5)
-        // Level 3 = exact spec defaults (2.0 cm start / 3.0 cm release); Level 1 = lighter, Level 5 = firmer.
-        val delta = (3 - clamped) * 0.002f
-        val startDist = (PinchGestureStateMachine.PINCH_START_DISTANCE_M + delta).coerceIn(0.014f, 0.026f)
-        val releaseDist = startDist + 0.010f
+        TapTypePreferences.setPinchSensitivity(getApplication(), clamped)
+        val (startDist, releaseDist) = TapTypePreferences.pinchThresholdsForLevel(clamped)
         gestureStateMachine = PinchGestureStateMachine(
             pinchStartDistanceM = startDist,
             pinchReleaseDistanceM = releaseDist,
@@ -288,6 +293,7 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
     fun setDominantHand(side: HandSide) {
         val currentSide = _uiState.value.dominantHand
         if (currentSide == side) return
+        TapTypePreferences.setDominantHand(getApplication(), side)
         _uiState.update { current ->
             current.copy(
                 dominantHand = side,

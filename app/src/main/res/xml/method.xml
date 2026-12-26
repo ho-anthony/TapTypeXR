@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <input-method xmlns:android="http://schemas.android.com/apk/res/android"
-    android:settingsActivity="com.xrkeyboard.MainActivity">
+    android:settingsActivity="com.xrkeyboard.SettingsActivity">
     <subtype
         android:label="@string/ime_subtype_en_us"
         android:imeSubtypeLocale="en_US"

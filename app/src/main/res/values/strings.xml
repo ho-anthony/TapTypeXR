@@ -3,4 +3,5 @@
     <string name="app_name">TapTypeXR</string>
     <string name="ime_name">TapTypeXR Keyboard</string>
     <string name="ime_subtype_en_us">English (US) - TapTypeXR</string>
+    <string name="settings_title">TapTypeXR Settings</string>
 </resources>
