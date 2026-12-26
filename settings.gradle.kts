@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SpatialPredictiveKeyboard"
+rootProject.name = "TipTapType"
 include(":app")

@@ -6,6 +6,7 @@ import com.xrkeyboard.domain.model.HandSide
 import com.xrkeyboard.domain.prediction.EnsembleNeuralHybridEngine
 import com.xrkeyboard.domain.prediction.NeuralHybridPredictionEngine
 import com.xrkeyboard.domain.prediction.PredictionEngine
+import com.xrkeyboard.domain.prediction.PythiaGruEnsembleEngine
 import com.xrkeyboard.domain.prediction.PythiaKvHybridEngine
 import com.xrkeyboard.domain.prediction.StatefulGruHybridEngine
 import com.xrkeyboard.domain.prediction.TrieBigramEngine
@@ -487,10 +488,11 @@ class PredictionBenchmarkTest {
         }
 
         val gruOnnx = resolveOptionalRawFile("xr_gru_context_int8.onnx")
-        val trfOnnx = resolveOptionalRawFile("xr_next_context_int8.onnx")
         val gruVocab = resolveOptionalRawFile("gru_input_vocab.txt")
         val gruSuf = resolveOptionalRawFile("gru_suffix_vocab.txt")
         val gruHead = resolveOptionalRawFile("gru_head_words.txt")
+
+        val trfOnnx = resolveOptionalRawFile("xr_next_context_int8.onnx")
         if (gruOnnx != null && trfOnnx != null && gruVocab != null && gruSuf != null && gruHead != null) {
             return FileInputStream(gruOnnx).use { gStream ->
                 FileInputStream(trfOnnx).use { tStream ->
@@ -695,8 +697,8 @@ class PredictionBenchmarkTest {
     }
 
     companion object {
-        private const val CURRENT_ITERATION_LABEL = "Iter 9 (Pythia-14m KV Baseline)"
-        private const val CURRENT_ITERATION_DESC = "4.22 MB INT8 Pythia-14m (300B-token pretrained, cased rotated-KV, 3072 word head->26, direct-buffer ORT) + 35k KN Trie + Bayesian Cache"
+        private const val CURRENT_ITERATION_LABEL = "Frozen Active (Pythia-14m KV)"
+        private const val CURRENT_ITERATION_DESC = "4.22 MB INT8 Pythia-14m (cased rotated-KV, 20.5k vocab w/ contractions, direct-buffer ORT) + 35k KN Trie + Bayesian Cache"
         private val ITERATION_HISTORY: List<IterationRecord> = listOf(
             IterationRecord(
                 iteration = "Iter 0 (Baseline)",
@@ -805,6 +807,54 @@ class PredictionBenchmarkTest {
                 wordCompPct = 75.60,
                 ksrPct = 32.01,
                 p99Ms = 1.546,
+            ),
+            IterationRecord(
+                iteration = "Iter 9 (Pythia-14m KV Baseline)",
+                description = "4.22 MB INT8 Pythia-14m (300B-token pretrained, cased rotated-KV, 3072 word head->26, direct-buffer ORT) + 35k KN Trie + Bayesian Cache",
+                overallTop8Pct = 92.73,
+                startTop8Pct = 70.31,
+                midTop8Pct = 98.03,
+                centerHitPct = 70.97,
+                oovPct = 2.13,
+                wordCompPct = 77.30,
+                ksrPct = 33.79,
+                p99Ms = 1.449,
+            ),
+            IterationRecord(
+                iteration = "Iter 10 (Stretch 1: FT Pythia-14m)",
+                description = "4.22 MB INT8 Dual-Objective Fine-Tuned Pythia-14m (LM CE + direct 26-letter NLL on modern English) + 35k KN Trie + Bayesian Cache",
+                overallTop8Pct = 92.70,
+                startTop8Pct = 70.12,
+                midTop8Pct = 98.04,
+                centerHitPct = 70.66,
+                oovPct = 2.13,
+                wordCompPct = 76.79,
+                ksrPct = 33.41,
+                p99Ms = 1.366,
+            ),
+            IterationRecord(
+                iteration = "Iter 11 (Stretch 2: Pythia-31m KV)",
+                description = "9.05 MB INT8 Pythia-31m (L=6 H=256 A=8, cased rotated-KV; INT8 outlier loss on letters) + 35k KN Trie + Bayesian Cache",
+                overallTop8Pct = 92.48,
+                startTop8Pct = 69.05,
+                midTop8Pct = 98.03,
+                centerHitPct = 70.85,
+                oovPct = 2.13,
+                wordCompPct = 77.06,
+                ksrPct = 34.00,
+                p99Ms = 1.997,
+            ),
+            IterationRecord(
+                iteration = "Iter 12 (Stretch 3: Pythia-14m+GRU Ensemble)",
+                description = "INT8 Pythia-14m (4.22MB, contraction BPE) + GPT-2-distilled Stateful 2L-GRU (4.53MB, 60/40 blend) + 35k KN Trie + Bayesian Cache",
+                overallTop8Pct = 92.69,
+                startTop8Pct = 70.30,
+                midTop8Pct = 97.99,
+                centerHitPct = 71.05,
+                oovPct = 2.13,
+                wordCompPct = 77.48,
+                ksrPct = 33.81,
+                p99Ms = 1.980,
             ),
         )
 

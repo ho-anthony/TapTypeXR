@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Spatial Predictive Keyboard</string>
-    <string name="ime_name">8-Finger XR Keyboard</string>
-    <string name="ime_subtype_en_us">English (US) - 8-Finger XR</string>
+    <string name="app_name">TipTapType</string>
+    <string name="ime_name">TipTapType Keyboard</string>
+    <string name="ime_subtype_en_us">English (US) - TipTapType</string>
 </resources>

@@ -44,6 +44,7 @@ class PythiaKvHybridEngine(
     private val maxCtx: Int = DEFAULT_MAX_CTX,
     private val neuralLetterWeight: Double = DEFAULT_NEURAL_LETTER_WEIGHT,
     private val neuralWordWeight: Double = DEFAULT_NEURAL_WORD_WEIGHT,
+    private val intraOpThreads: Int = 1,
 ) : PredictionEngine, AutoCloseable {
 
     private val env: OrtEnvironment = OrtEnvironment.getEnvironment()
@@ -87,7 +88,7 @@ class PythiaKvHybridEngine(
             tokenToId[vocabTokens[i]] = i.toLong()
         }
         val opts = OrtSession.SessionOptions().apply {
-            setIntraOpNumThreads(1)
+            setIntraOpNumThreads(intraOpThreads)
             setInterOpNumThreads(1)
             setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
         }
@@ -437,6 +438,7 @@ class PythiaKvHybridEngine(
             maxCtx: Int = DEFAULT_MAX_CTX,
             neuralLetterWeight: Double = DEFAULT_NEURAL_LETTER_WEIGHT,
             neuralWordWeight: Double = DEFAULT_NEURAL_WORD_WEIGHT,
+            intraOpThreads: Int = 1,
             runWarmUp: Boolean = true,
         ): PythiaKvHybridEngine {
             val modelBytes = onnxStream.use { it.readBytes() }
@@ -453,6 +455,7 @@ class PythiaKvHybridEngine(
                 maxCtx = maxCtx,
                 neuralLetterWeight = neuralLetterWeight,
                 neuralWordWeight = neuralWordWeight,
+                intraOpThreads = intraOpThreads,
             ).also { engine ->
                 if (runWarmUp) engine.warmUp()
             }
